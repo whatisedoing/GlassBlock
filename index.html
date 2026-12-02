@@ -275,8 +275,8 @@ dt{color:var(--muted)} dd{margin:0}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const SUPABASE_URL = "https://prdylxlscsmsndxrwzpk.supabase.co";
-const SUPABASE_KEY = "sb_publishable_nXCSUQXO1kClzVR4l4l1kQ_pAokhVV4";
+const SUPABASE_URL = "https://wupafyrlpzxbvhpvpfvg.supabase.co";
+const SUPABASE_KEY = "sb_publishable_3O7138aIMet40AwenYXGNQ_5hPBZewU";
 const START_VIEW = { lat: 49.8951, lng: -97.1384, zoom: 12 }; // Winnipeg, used when nothing is tagged yet
 
 const OPTIONS = {
@@ -356,7 +356,7 @@ async function route(){
 async function createProfile(name){
   const used = Object.values(profiles).map(p => p.colour);
   const free = PALETTE.find(o => !used.includes(o.c)) || PALETTE[0];
-  const { data, error } = await sb.from("profiles").insert({ user_id: user.id, name, colour: free.c }).select().single();
+  const { data, error } = await sb.from("glass_profiles").insert({ user_id: user.id, name, colour: free.c }).select().single();
   if (error) { console.error(error); return false; }
   profiles[user.id] = data; return true;
 }
@@ -420,14 +420,14 @@ function avatarHTML(id, size, o = {}){
 function updateAvatarBtn(){ if (user) $("profileBtn").innerHTML = avatarHTML(user.id, 34); }
 
 async function loadProfiles(){
-  const { data, error } = await sb.from("profiles").select("*");
+  const { data, error } = await sb.from("glass_profiles").select("*");
   if (error) { console.error(error); return; }
   profiles = {}; data.forEach(p => { profiles[p.user_id] = p; });
   const now = Date.now();
   const need = Object.values(profiles).map(p => p.avatar_path)
     .filter(path => path && (!avatarUrls[path] || now - avatarUrls[path].t > 30 * 60000));
   if (!need.length) return;
-  const res = await sb.storage.from("photos").createSignedUrls(need, 3600);
+  const res = await sb.storage.from("glassblock-photos").createSignedUrls(need, 3600);
   (res.data || []).forEach(d => { if (d.signedUrl) avatarUrls[d.path] = { url: d.signedUrl, t: now }; });
 }
 
@@ -607,7 +607,7 @@ function openEdit(r){
   $("photoBtn").textContent = r.photo_path ? "Change photo" : "Add a photo";
   openSheet("tag");
   if (r.photo_path) {
-    sb.storage.from("photos").createSignedUrl(r.photo_path, 3600).then(({ data }) => {
+    sb.storage.from("glassblock-photos").createSignedUrl(r.photo_path, 3600).then(({ data }) => {
       if (data && editing === r && !photoBlob) { pv.src = data.signedUrl; pv.classList.remove("hidden"); }
     });
   }
@@ -673,7 +673,7 @@ $("tagSave").addEventListener("click", async () => {
     let photo_path = null;
     if (photoBlob) {
       photo_path = `${user.id}/${crypto.randomUUID()}.jpg`;
-      const up = await sb.storage.from("photos").upload(photo_path, photoBlob, { contentType: "image/jpeg" });
+      const up = await sb.storage.from("glassblock-photos").upload(photo_path, photoBlob, { contentType: "image/jpeg" });
       if (up.error) throw up.error;
     }
     const fields = {
@@ -686,7 +686,7 @@ $("tagSave").addEventListener("click", async () => {
       const { data, error } = await sb.from("glass_blocks").update(upd).eq("id", editing.id).select();
       if (error) throw error;
       if (!data || !data.length) throw new Error("No rows updated");
-      if (photo_path && editing.photo_path) await sb.storage.from("photos").remove([editing.photo_path]);
+      if (photo_path && editing.photo_path) await sb.storage.from("glassblock-photos").remove([editing.photo_path]);
       if (review) advanceReview();
       else { closeSheet("tag"); toast("Changes saved"); editing = null; refreshAll(false); }
     } else {
@@ -745,7 +745,7 @@ async function openDetail(r){
   const img = $("detailPhoto"); img.classList.add("hidden"); img.removeAttribute("src");
   openSheet("detail");
   if (r.photo_path) {
-    const { data } = await sb.storage.from("photos").createSignedUrl(r.photo_path, 3600);
+    const { data } = await sb.storage.from("glassblock-photos").createSignedUrl(r.photo_path, 3600);
     if (data && current === r) { img.src = data.signedUrl; img.classList.remove("hidden"); }
   }
 }
@@ -754,7 +754,7 @@ $("detailEdit").onclick = () => { if (!current) return; closeSheet("detail"); op
 $("detailBackdrop").onclick = () => closeSheet("detail");
 $("detailDelete").addEventListener("click", async () => {
   if (!current || !confirm("Delete this tag? This can't be undone.")) return;
-  if (current.photo_path) await sb.storage.from("photos").remove([current.photo_path]);
+  if (current.photo_path) await sb.storage.from("glassblock-photos").remove([current.photo_path]);
   const { error } = await sb.from("glass_blocks").delete().eq("id", current.id);
   if (error) { toast("Couldn't delete it."); return; }
   closeSheet("detail"); toast("Deleted"); refreshAll(false);
@@ -812,14 +812,14 @@ $("profSave").addEventListener("click", async () => {
     let avatar_path = old || null;
     if (avatarBlob) {
       avatar_path = `avatars/${user.id}-${Date.now()}.jpg`;
-      const up = await sb.storage.from("photos").upload(avatar_path, avatarBlob, { contentType: "image/jpeg" });
+      const up = await sb.storage.from("glassblock-photos").upload(avatar_path, avatarBlob, { contentType: "image/jpeg" });
       if (up.error) throw up.error;
     }
-    const { data, error } = await sb.from("profiles")
+    const { data, error } = await sb.from("glass_profiles")
       .upsert({ user_id: user.id, name, colour: draft.colour, avatar_path, updated_at: new Date().toISOString() })
       .select().single();
     if (error) throw error;
-    if (avatarBlob && old) await sb.storage.from("photos").remove([old]);
+    if (avatarBlob && old) await sb.storage.from("glassblock-photos").remove([old]);
     profiles[user.id] = data; myName = data.name;
     await loadProfiles();
     closeSheet("prof"); toast("Profile saved"); refreshAll(false);
@@ -834,5 +834,7 @@ $("signOut").addEventListener("click", async () => { closeSheet("prof"); await s
 sb.auth.onAuthStateChange(() => {});
 route();
 </script>
+<style>#appVersion{position:fixed;left:8px;bottom:calc(4px + env(safe-area-inset-bottom));font:600 10px/1 system-ui,sans-serif;color:#888;opacity:.7;pointer-events:none;z-index:5}</style>
+<div id="appVersion">v1.0</div>
 </body>
 </html>
