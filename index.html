@@ -1,840 +1,1484 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Glass Block Map</title>
-<meta name="theme-color" content="#0e1d22">
+<meta name="theme-color" content="#FBF1E3">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Be Curious">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Be Curious</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
 <style>
-:root{
-  --ink:#0e1d22; --deep:#16303a; --frost:#e8f4f1; --aqua:#62d6c8; --aqua-d:#2a9d92;
-  --amber:#f0b44c; --line:rgba(232,244,241,.16); --muted:#9fb8b6;
-  --font:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0}
-body{background:var(--ink);color:var(--frost);font-family:var(--font);display:flex;flex-direction:column;
-  padding-top:env(safe-area-inset-top,0px)}
-button{font:inherit;color:inherit;cursor:pointer}
-.hidden{display:none!important}
+  :root{
+    --cream:#FBF1E3; --ink:#2B1A1F; --burgundy:#7A1F3D; --teal:#1F5F6E; --pink:#D90F68;
+    --mint:#BDEBD3; --plum:#6B2F8F; --terracotta:#B8531F; --honey:#E3A33A; --blush:#FF9DC2;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%;background:var(--cream);color:var(--ink);
+    font-family:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:20px;font-weight:700}
+  body{min-height:100vh;min-height:100dvh;
+    background:radial-gradient(circle at 90% 100%, rgba(227,163,58,.22), transparent 50%), var(--cream);
+    padding-bottom:env(safe-area-inset-bottom)}
 
-/* login */
-#login{flex:1;display:flex;flex-direction:column;justify-content:center;padding:28px;max-width:420px;width:100%;margin:0 auto}
-#login h1{font-size:34px;font-weight:800;margin:0 0 6px;letter-spacing:-.02em}
-#login p{color:var(--muted);margin:0 0 24px}
-input[type=text],input[type=email],input[type=password],textarea{
-  width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--deep);
-  color:var(--frost);font:inherit;font-size:16px;margin-bottom:12px}
-textarea{min-height:70px;resize:vertical}
-.primary{width:100%;padding:15px;border:0;border-radius:14px;background:var(--aqua);color:#08232a;font-weight:800;font-size:17px}
-.primary:disabled{opacity:.45}
-.err{color:#ff9d8f;min-height:22px;font-size:14px;margin:8px 0 0}
+  /* rug zigzag band across the top */
+  .band{height:22px;background:
+    linear-gradient(135deg,var(--burgundy) 25%,transparent 25%) -11px 0,
+    linear-gradient(225deg,var(--burgundy) 25%,transparent 25%) -11px 0,
+    linear-gradient(315deg,var(--teal) 25%,transparent 25%),
+    linear-gradient(45deg,var(--teal) 25%,transparent 25%);
+    background-size:22px 22px;background-color:var(--cream)}
 
-/* app shell */
-#app{flex:1;display:flex;flex-direction:column;min-height:0}
-header{display:flex;justify-content:space-between;align-items:center;padding:12px 18px}
-header b{font-weight:800;letter-spacing:-.01em}
-header button{background:none;border:0;color:var(--muted);font-size:14px}
-#views{flex:1;position:relative;min-height:0}
-.view{position:absolute;inset:0}
+  .screen{display:none;min-height:calc(100vh - 22px);min-height:calc(100dvh - 22px);flex-direction:column;align-items:center;
+    padding:18px 24px 36px;max-width:520px;margin:0 auto;gap:14px}
+  .screen.active{display:flex}
 
-/* home */
-#view-home{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:16px;padding:16px 20px;overflow-y:auto}
-#tagBtn{
-  width:min(62vw,250px);aspect-ratio:1;flex:none;border-radius:14%;border:1px solid rgba(255,255,255,.35);position:relative;
-  background:linear-gradient(145deg,rgba(150,240,230,.75),rgba(42,157,146,.45) 55%,rgba(20,90,100,.6));
-  box-shadow:inset 0 0 0 10px rgba(255,255,255,.07),inset 0 0 0 11px rgba(255,255,255,.28),
-             inset 10px 14px 30px rgba(255,255,255,.35),inset -14px -18px 34px rgba(0,40,50,.45),
-             0 24px 60px rgba(42,157,146,.35);
-  font-size:30px;font-weight:800;color:#f4fffd;text-shadow:0 2px 12px rgba(0,50,60,.5);
-  transition:transform .12s ease,box-shadow .12s ease;overflow:hidden}
-#tagBtn::before{content:"";position:absolute;top:-30%;left:-20%;width:70%;height:160%;
-  background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:rotate(12deg)}
-#tagBtn:active{transform:scale(.95)}
-#count{color:var(--muted);text-align:center;line-height:1.5}
-#count strong{color:var(--frost);font-size:20px}
+  .logo{font-family:"Fraunces",Georgia,serif;text-align:center;line-height:1;margin:0}
+  .logo .name{display:block;font-weight:900;font-size:50px;color:var(--burgundy);text-shadow:3px 3px 0 var(--blush)}
+  .logo .sub{display:block;margin-top:8px;font-family:"Nunito",system-ui,sans-serif;font-weight:800;font-size:17px;
+    letter-spacing:3px;text-transform:uppercase;color:var(--teal)}
+  .logo.small .name{font-size:42px}
 
-/* map */
-#map{position:absolute;inset:0;background:var(--ink)}
-.leaflet-tile-pane{filter:invert(1) grayscale(1) brightness(.85) contrast(1.15) sepia(.6) hue-rotate(128deg) saturate(1.6)}
-.leaflet-bar{border:1px solid var(--line)!important;box-shadow:0 4px 16px rgba(0,0,0,.35)!important}
-.leaflet-bar a,.leaflet-bar a:hover{background:var(--ink);color:var(--frost);border-bottom-color:var(--line)}
-.leaflet-bar a:hover{background:var(--deep)}
-.leaflet-control-attribution{background:rgba(14,29,34,.8)!important;color:var(--muted)!important}
-.leaflet-control-attribution a{color:var(--aqua)!important}
-#locate{position:absolute;right:14px;bottom:14px;z-index:900;padding:11px 16px;border-radius:12px;border:0;
-  background:var(--ink);color:var(--frost);font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.35)}
-.gb-pin{width:26px;height:26px;border-radius:7px;border:2px solid #fff;
-  background:var(--pc,#62d6c8);
-  background:linear-gradient(145deg,color-mix(in srgb,var(--pc,#62d6c8) 45%,#fff),var(--pc,#62d6c8));
-  box-shadow:0 3px 10px rgba(0,0,0,.45),inset 0 0 0 3px rgba(255,255,255,.25)}
-.gb-pin.move{background:linear-gradient(145deg,#ffd98a,#f0b44c)}
-#moveBar{position:absolute;top:12px;left:58px;right:12px;z-index:1000;display:flex;align-items:center;gap:8px;background:var(--ink);
-  border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
-#moveBar span{flex:1;font-size:14px;line-height:1.25}
-#moveBar button{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:none}
-#moveDone{background:var(--aqua)!important;color:#08232a;border-color:var(--aqua)!important;font-weight:700}
-#view-list{display:flex;flex-direction:column}
-#listTabs{padding:4px 16px 12px}
-.tablewrap{flex:1;overflow:auto;padding:0 8px 8px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th{position:sticky;top:0;background:var(--ink);text-align:left;color:var(--muted);font-weight:600;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:13px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-td.notes{max-width:170px;overflow:hidden;text-overflow:ellipsis}
-tr.r:active{background:var(--deep)}
-.empty{padding:40px 16px;text-align:center;color:var(--muted)}
-#score{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-.sc{min-width:110px;padding:14px 18px;border-radius:16px;border:1px solid var(--line);border-top:3px solid var(--pc,var(--aqua));
-  background:var(--deep);text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
-.sc.lead{box-shadow:inset 0 0 0 1px var(--pc)}
-.sc.lead .sc-n{color:var(--pc)}
-.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--pc,var(--aqua));color:#08232a;
-  font-weight:800;overflow:hidden;flex:none;border:2px solid var(--pc,var(--aqua))}
-.av img{width:100%;height:100%;object-fit:cover;display:block}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--pc);margin-right:7px}
-#profileBtn{background:none;border:0;padding:0;line-height:0}
-#swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.sw{aspect-ratio:1;border-radius:14px;border:2px solid transparent;background:var(--pc);color:#08232a;font-size:22px;font-weight:800}
-.sw.on{border-color:#fff;box-shadow:0 0 0 3px var(--deep) inset}
-.sw.on::after{content:"✓"}
-.sc-n{font-size:30px;font-weight:800;line-height:1.1}
-.sc-name{color:var(--muted);font-size:14px;margin-top:2px}
-.me-dot{width:16px;height:16px;border-radius:50%;background:var(--amber);border:3px solid #fff;box-shadow:0 0 0 6px rgba(240,180,76,.3)}
+  .top-bar{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .count{font-weight:800;font-size:22px;color:var(--burgundy)}
 
-/* nav */
-nav{display:flex;background:var(--deep);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:1500}
-nav button{flex:1;padding:16px 0;background:none;border:0;color:var(--muted);font-weight:600;font-size:16px}
-nav button.on{color:var(--aqua)}
+  .pill{appearance:none;font:inherit;font-weight:800;font-size:20px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 20px;border-radius:26px;
+    background:#fff;border:3px solid var(--teal);color:var(--teal);text-decoration:none}
+  .pill svg{flex:none}
+  .pill:active{transform:scale(.97)}
 
-/* sheets */
-.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:2000;opacity:0;pointer-events:none;transition:opacity .2s}
-.backdrop.open{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:2100;background:var(--deep);border-radius:24px 24px 0 0;
-  max-height:90dvh;overflow-y:auto;padding:20px 20px calc(24px + env(safe-area-inset-bottom,0px));
-  transform:translateY(105%);transition:transform .25s ease;max-width:560px;margin:0 auto}
-.sheet.open{transform:translateY(0)}
-.sheet h2{margin:0 0 4px;font-size:24px;font-weight:800;letter-spacing:-.01em}
-.status{font-size:14px;color:var(--amber);margin-bottom:16px}
-.status.ok{color:var(--aqua)}
-.field{margin-bottom:16px}
-.field>label,.field>span{display:block;font-size:14px;color:var(--muted);margin-bottom:8px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:15px}
-.chip.on{background:var(--aqua);border-color:var(--aqua);color:#08232a;font-weight:600}
-.photo-btn{display:block;width:100%;padding:14px;border-radius:12px;border:1px dashed var(--aqua-d);text-align:center;color:var(--aqua);background:none;font-weight:600}
-#photoPreview{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:10px}
-.row{display:flex;gap:10px}
-.ghost{flex:0 0 auto;padding:15px 18px;border-radius:14px;border:1px solid var(--line);background:none;font-weight:600}
-.danger{color:#ff9d8f}
-#detailPhoto{width:100%;border-radius:14px;margin:10px 0 14px;display:block}
-dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0 0 16px}
-dt{color:var(--muted)} dd{margin:0}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:var(--frost);color:var(--ink);
-  padding:12px 18px;border-radius:12px;font-weight:600;z-index:3000;opacity:0;transition:.25s;pointer-events:none;max-width:86vw;text-align:center}
-#toast.show{opacity:1;transform:translateX(-50%)}
-@keyframes pulse{50%{opacity:.55}}
-#tagBtn.busy{animation:pulse 1s ease-in-out infinite;pointer-events:none}
-.seg{display:flex;background:var(--deep);border:1px solid var(--line);border-radius:999px;padding:4px}
-.seg button{background:none;border:0;padding:9px 22px;border-radius:999px;color:var(--muted);font-weight:600}
-.seg button.on{background:var(--aqua);color:#08232a}
-#sessionBar{display:flex;align-items:center;gap:14px;background:var(--deep);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 16px}
-#sessionBar span{font-weight:600}
-#sessionBar button{padding:10px 16px;border-radius:10px;border:0;background:var(--aqua);color:#08232a;font-weight:800}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  /* tiles */
+  .tile{appearance:none;border:0;font:inherit;font-weight:800;font-size:22px;cursor:pointer;text-decoration:none;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
+    min-height:104px;width:100%;border-radius:24px;padding:10px;transition:transform .08s}
+  .tile:active{transform:translateY(3px)}
+  .tile.teal{background:var(--teal);color:var(--cream);box-shadow:0 5px 0 #123C46}
+  .tile.plum{background:var(--plum);color:var(--cream);box-shadow:0 5px 0 #3F1A57}
+  .tile.terra{background:var(--terracotta);color:var(--cream);box-shadow:0 5px 0 #7C3510}
+  .tile.honey{background:var(--honey);color:var(--ink);box-shadow:0 5px 0 #A06E12}
+  .tile.burg{background:var(--burgundy);color:var(--cream);box-shadow:0 5px 0 #4A1226}
+  .tile.mint{background:var(--mint);color:#1B3B33;box-shadow:0 5px 0 #7FB89C}
+  .tile.pinkt{background:var(--pink);color:#fff;box-shadow:0 5px 0 #8C0A42}
+  .tile.white{background:#fff;color:var(--teal);border:3px solid var(--teal);box-shadow:0 5px 0 #A9C7CD;min-height:64px;flex-direction:row;gap:12px}
+  .tile .hint{font-size:16px;font-weight:700;opacity:.9}
+  .tile.row{flex-direction:row;justify-content:flex-start;gap:18px;padding:0 24px;min-height:96px;text-align:left}
+  .tile.row .t{display:flex;flex-direction:column;gap:2px}
+  .tile.tall{min-height:170px;font-size:30px}
+  .tile.tall .hint{font-size:17px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+
+  /* the wide Add Item bar */
+  .add-item{appearance:none;border:0;font:inherit;cursor:pointer;width:100%;min-height:104px;margin:12px 0 10px;
+    border-radius:28px;display:flex;align-items:center;justify-content:center;gap:14px;color:#fff;
+    background:radial-gradient(circle at 25% 20%, #FF5FA8, var(--pink) 65%);
+    box-shadow:0 0 0 5px var(--cream),0 0 0 10px var(--teal),0 16px 22px rgba(122,31,61,.3);
+    font-family:"Fraunces",Georgia,serif;font-weight:900;font-size:38px;line-height:1;position:relative}
+  .add-item:active{transform:scale(.97)}
+  .spark{position:absolute;pointer-events:none}
+
+  .h2{font-family:"Fraunces",Georgia,serif;font-weight:900;font-size:34px;color:var(--burgundy);text-align:center;margin:6px 0 4px}
+
+  /* login */
+  .field{width:100%;display:flex;flex-direction:column;gap:8px}
+  .field label{font-size:20px;color:var(--burgundy);font-weight:800}
+  .field input{width:100%;min-height:64px;font:inherit;font-size:22px;padding:12px 16px;border-radius:16px;
+    background:#fff;color:var(--ink);border:3px solid var(--teal);outline:none}
+  .field input:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(217,15,104,.2)}
+  .pw-row{display:flex;gap:10px;width:100%}
+  .pw-row input{flex:1}
+  .pw-row button{min-width:72px;border-radius:16px;border:3px solid var(--teal);background:#fff;cursor:pointer;
+    display:flex;align-items:center;justify-content:center}
+  .error{color:#B00039;font-weight:800;text-align:center;min-height:1.4em}
+  .spacer{flex:1}
+
+  [hidden]{display:none !important}
+
+  /* ---------- Add Glaze wizard ---------- */
+  .dots{display:flex;gap:9px;justify-content:center;width:100%;min-height:16px}
+  .dots i{width:12px;height:12px;border-radius:50%;background:#E4D2BC}
+  .dots i.done{background:var(--teal)}
+  .dots i.cur{background:var(--pink);transform:scale(1.35)}
+  .g-body{width:100%;display:flex;flex-direction:column;gap:14px;flex:1}
+  .g-title{font-family:"Fraunces",Georgia,serif;font-weight:900;font-size:34px;line-height:1.1;color:var(--burgundy);text-align:center;margin:2px 0 0}
+  .g-sub{text-align:center;color:var(--teal);font-weight:700;font-size:18px;margin:0}
+  .g-same{text-align:center;color:var(--plum);font-weight:800;font-size:17px;margin:0}
+  .opt{appearance:none;font:inherit;font-weight:800;font-size:26px;cursor:pointer;width:100%;min-height:96px;
+    border-radius:24px;background:#fff;color:var(--teal);border:3px solid var(--teal);box-shadow:0 5px 0 #A9C7CD;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px}
+  .opt .hint{font-size:18px;font-weight:700;opacity:.85}
+  .opt:active{transform:translateY(3px)}
+  .opt.on,.chip.on{background:var(--pink);border-color:var(--pink);color:#fff;box-shadow:0 5px 0 #8C0A42}
+  .coat-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+  .coat-grid .opt{font-size:60px;min-height:130px;font-family:"Fraunces",Georgia,serif;font-weight:900}
+  .chips{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+  .chip{appearance:none;font:inherit;font-weight:800;font-size:20px;cursor:pointer;min-height:60px;padding:0 22px;
+    border-radius:30px;background:#fff;color:var(--teal);border:3px solid var(--teal);display:inline-flex;align-items:center;justify-content:center}
+  .chip.dashed{border-style:dashed;background:transparent}
+  .chip:active{transform:scale(.97)}
+  .sw-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
+  .sw{appearance:none;font:inherit;font-weight:800;font-size:18px;cursor:pointer;min-height:104px;border-radius:22px;
+    background:#fff;color:var(--ink);border:3px solid var(--teal);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+  .sw .dot{width:44px;height:44px;border-radius:50%;border:3px solid rgba(0,0,0,.18)}
+  .sw.on{background:var(--pink);border-color:var(--pink);color:#fff}
+  .sw.on .dot{border-color:#fff}
+  .txt{width:100%;min-height:68px;font:inherit;font-size:24px;padding:12px 16px;border-radius:18px;
+    border:3px solid var(--teal);background:#fff;color:var(--ink);outline:none}
+  .txt:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(217,15,104,.2)}
+  textarea.txt{min-height:180px;resize:none}
+  .linkrow{display:block;text-align:center;font-size:20px;font-weight:800;color:var(--plum);padding:10px}
+  .photo-card{background:#fff;border:3px solid var(--teal);border-radius:24px;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .photo-card h3{margin:0;font-size:22px;color:var(--burgundy)}
+  .thumbs{display:flex;gap:10px;flex-wrap:wrap;min-height:84px;align-items:center}
+  .thumb{position:relative;width:84px;height:84px;border-radius:14px;overflow:hidden;border:3px solid var(--cream);box-shadow:0 0 0 2px #E4D2BC}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb button{position:absolute;top:2px;right:2px;width:36px;height:36px;border-radius:50%;border:0;background:#fff;color:var(--burgundy);font-size:24px;font-weight:900;line-height:1;cursor:pointer}
+  .hint2{color:#7a6670;font-size:18px}
+  .btnrow{display:flex;gap:10px}
+  .btnrow .chip{flex:1;padding:0 8px;font-size:19px}
+  .overlay{position:fixed;inset:0;background:rgba(251,241,227,.94);display:none;align-items:center;justify-content:center;
+    flex-direction:column;gap:14px;z-index:60;font-family:"Fraunces",Georgia,serif;font-weight:900;font-size:34px;color:var(--burgundy)}
+  .overlay.show{display:flex}
+  .done-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;margin-top:6px}
+  .done-img{width:150px;height:150px;border-radius:28px;object-fit:cover;border:5px solid #fff;box-shadow:0 0 0 5px var(--teal),0 12px 20px rgba(0,0,0,.2)}
+  .done-name{font-size:26px;color:var(--teal);text-align:center}
+
+  /* ---------- My Glazes list, detail, edit ---------- */
+  .gl-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+  .gcard{appearance:none;font:inherit;text-align:left;cursor:pointer;padding:0;overflow:hidden;background:#fff;color:var(--ink);
+    border:3px solid var(--teal);border-radius:22px;display:flex;flex-direction:column;box-shadow:0 4px 0 #A9C7CD}
+  .gcard:active{transform:translateY(3px)}
+  .gcard .ph{width:100%;aspect-ratio:1;background:#EFE2D0;display:flex;align-items:center;justify-content:center;color:#9b8a8f;font-size:16px}
+  .gcard .ph img{width:100%;height:100%;object-fit:cover;display:block}
+  .gcard .meta{padding:10px 12px 12px}
+  .gcard .nm{font-weight:800;font-size:20px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .gcard .sb{font-size:16px;color:#6b5a62;margin-top:4px;display:flex;align-items:center;gap:6px}
+  .mini{display:inline-block;width:16px;height:16px;border-radius:50%;border:2px solid rgba(0,0,0,.2);flex:none}
+  .panel{width:100%;background:#fff;border:3px solid var(--teal);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:12px}
+  .panel h4{margin:0;font-size:18px;color:var(--burgundy)}
+  .panel .chip{min-height:52px;font-size:18px;padding:0 16px}
+  .chip .mini{margin-right:8px}
+  .empty{text-align:center;color:#7a6670;font-size:20px;padding:30px 10px;grid-column:1 / -1}
+  .d-hero{width:100%;aspect-ratio:1;border-radius:28px;object-fit:cover;border:5px solid #fff;box-shadow:0 0 0 5px var(--teal),0 12px 20px rgba(0,0,0,.18);background:#EFE2D0;display:block}
+  .d-hero.ph{display:flex;align-items:center;justify-content:center;color:#9b8a8f;font-size:20px}
+  .d-thumbs{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+  .d-thumbs button{appearance:none;border:3px solid var(--teal);border-radius:14px;padding:0;width:72px;height:72px;overflow:hidden;background:#fff;cursor:pointer}
+  .d-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+  .d-name{font-family:"Fraunces",Georgia,serif;font-weight:900;font-size:38px;line-height:1.05;color:var(--burgundy);text-align:center;margin:8px 0 0}
+  .facts{width:100%;background:#fff;border:3px solid var(--teal);border-radius:22px;padding:6px 16px}
+  .fact{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:2px solid #F0E3D2;font-size:20px}
+  .fact:last-child{border-bottom:0}
+  .fact .k{color:var(--burgundy);font-weight:800}
+  .fact .v{color:var(--ink);text-align:right;display:flex;align-items:center;gap:8px}
+  .notes-card{width:100%;background:#fff;border:3px solid var(--teal);border-radius:22px;padding:14px 16px;font-size:20px;line-height:1.35;white-space:pre-wrap}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .badge{background:var(--mint);color:#1B3B33;border-radius:18px;padding:6px 14px;font-size:18px;font-weight:800}
+  .erow{appearance:none;font:inherit;width:100%;min-height:76px;border-radius:20px;background:#fff;border:3px solid var(--teal);
+    display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 18px;text-align:left;cursor:pointer;box-shadow:0 4px 0 #A9C7CD}
+  .erow:active{transform:translateY(3px)}
+  .erow .el{font-weight:800;font-size:20px;color:var(--burgundy);flex:none}
+  .erow .ev{font-size:18px;color:var(--teal);font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .lately{width:100%;margin-top:4px}
+  .lately h3{margin:0 0 8px;font-size:18px;color:var(--burgundy)}
+  .lately-row{display:flex;justify-content:flex-start;gap:10px}
+  .lately-row button{appearance:none;border:0;background:none;font:inherit;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;width:calc(25% - 8px);color:var(--ink)}
+  .lately-row .lt{width:100%;aspect-ratio:1;border-radius:18px;border:3px solid #fff;box-shadow:0 3px 0 rgba(122,31,61,.25);background:#EFE2D0;overflow:hidden}
+  .lately-row .lt img{width:100%;height:100%;object-fit:cover;display:block}
+  .lately-row span{font-size:15px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(30px);
+    background:#fff;border:3px solid var(--teal);color:var(--ink);font-weight:800;font-size:20px;
+    padding:16px 22px;border-radius:18px;box-shadow:0 8px 20px rgba(0,0,0,.2);
+    opacity:0;pointer-events:none;transition:all .25s;max-width:90vw;text-align:center;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .loading{color:var(--teal);font-size:22px;margin-top:35vh}
+  .subhead{margin:6px 0 0;font-size:20px;color:var(--burgundy);width:100%}
+  .lrows{width:100%;display:flex;flex-direction:column;gap:10px}
+  .lrow{appearance:none;font:inherit;width:100%;min-height:80px;border-radius:20px;background:#fff;border:3px solid var(--teal);display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px;cursor:pointer;text-align:left;color:var(--ink)}
+  .lrow:active{transform:translateY(3px)}
+  .lth{width:60px;height:60px;border-radius:14px;background:#EFE2D0;overflow:hidden;flex:none}
+  .lth img{width:100%;height:100%;object-fit:cover;display:block}
+  .ltx{flex:1;min-width:0;display:flex;flex-direction:column}
+  .ln{font-weight:800;font-size:20px}.ls{font-size:16px;color:#6b5a62}
+  .chev{font-size:30px;color:var(--teal);font-weight:800}
+  .pickcard{position:relative}
+  .pickcard.on{outline:5px solid var(--pink);outline-offset:-5px}
+  .pickcard .ph{position:relative}
+  .badgenum{position:absolute;top:8px;right:8px;width:38px;height:38px;border-radius:50%;background:var(--pink);color:#fff;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center}
+  .badge.st-wip{background:var(--honey)}.badge.st-done{background:var(--mint)}
+  .done-wrap{display:flex;flex-direction:column;gap:14px;align-items:center;width:100%}
+  .done-img{width:160px;height:160px;object-fit:cover;border-radius:20px;border:3px solid var(--teal)}
+  .done-name{font-size:24px;font-weight:800;text-align:center}
+  .erow .el{flex:0 1 auto;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #ls-quick .chip{padding:0 6px;min-width:0;font-size:18px}
+  .addown{width:100%;display:flex;flex-direction:column;gap:10px;margin-top:8px}
+  .ao-col{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800;font-size:20px;color:var(--burgundy);background:#fff;border:3px solid var(--teal);border-radius:20px;padding:8px 14px}
+  .ao-col input{width:90px;height:52px;border:0;background:none;padding:0}
+  .excerpt{width:100%;height:100%;padding:12px;font-size:16px;line-height:1.3;text-align:left;background:#FFF3D1;color:var(--ink);overflow:hidden;white-space:pre-wrap;word-break:break-word}
+  .thumb .star{position:absolute;left:4px;bottom:4px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#9a8a90;font-size:24px;line-height:1;cursor:pointer}
+  .thumb .star.on{background:var(--honey);color:#fff}
+  #d-cover-btn.on{border-style:solid;color:var(--burgundy)}
+  .ver{text-align:center;font-size:14px;color:#a08a92;font-weight:700;margin-top:4px}
 </style>
 </head>
 <body>
 
-<!-- LOGIN -->
-<section id="login" class="hidden">
-  <h1>Glass Block Map</h1>
-  <p>Sign in to start tagging.</p>
-  <form id="loginForm">
-    <input id="email" type="email" placeholder="Email" autocomplete="username" required>
-    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
-    <button class="primary" type="submit" id="loginBtn">Sign in</button>
-    <div class="err" id="loginErr"></div>
-  </form>
-</section>
+<div class="band" aria-hidden="true"></div>
 
-<!-- NAME (first sign-in only) -->
-<section id="nameBox" class="hidden" style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:28px;max-width:420px;width:100%;margin:0 auto">
-  <h1 style="font-size:30px;font-weight:800;margin:0 0 6px">What should we call you?</h1>
-  <p style="color:var(--muted);margin:0 0 20px">This name appears on the tags you add.</p>
-  <input id="nameInput" type="text" placeholder="Your name" maxlength="30">
-  <button class="primary" id="nameSave">Continue</button>
-</section>
+<!-- =============== LOADING =============== -->
+<div id="screen-loading" class="screen active"><div class="loading">Loading…</div></div>
 
-<!-- APP -->
-<div id="app" class="hidden">
-  <header><b>Glass Block Map</b><button id="profileBtn" aria-label="Your profile"></button></header>
-  <div id="views">
-    <section class="view" id="view-home">
-      <div class="seg" id="modeToggle"><button type="button" data-m="simple">Simple</button><button type="button" data-m="detailed">Detailed</button></div>
-      <button id="tagBtn">Tag a block</button>
-      <div id="sessionBar" class="hidden"><span id="sessionText"></span><button type="button" id="doneBtn">Done tagging</button></div>
-      <div id="count"></div>
-      <div id="score"></div>
-    </section>
-    <section class="view hidden" id="view-map">
-      <div id="map"></div>
-      <div id="moveBar" class="hidden"><span>Drag the pin or tap the map</span><button id="moveCancel">Cancel</button><button id="moveDone">Done</button></div>
-      <button id="locate">Locate me</button>
-    </section>
-    <section class="view hidden" id="view-list">
-      <div class="chips" id="listTabs"></div>
-      <div class="tablewrap"><table id="tbl"></table></div>
-    </section>
-  </div>
-  <nav>
-    <button id="navHome" class="on">Tag</button>
-    <button id="navMap">Map</button>
-    <button id="navList">List</button>
-  </nav>
-</div>
-
-<!-- TAG SHEET -->
-<div class="backdrop" id="tagBackdrop"></div>
-<div class="sheet" id="tagSheet">
-  <h2 id="tagTitle">New glass block</h2>
-  <div class="status" id="gpsStatus">Finding your location…</div>
-  <div class="field hidden" id="locEdit">
-    <span>Pin location</span>
-    <div id="locText" style="margin-bottom:10px"></div>
-    <div class="row">
-      <button type="button" class="ghost" id="movePin" style="flex:1">Move pin on map</button>
-      <button type="button" class="ghost" id="useMyLoc" style="flex:1">Use my location</button>
-    </div>
-  </div>
-  <div class="field"><span>Type</span><div class="chips" data-field="block_type"></div></div>
-  <div class="field"><span>Colour</span><div class="chips" data-field="colour"></div></div>
-  <div class="field"><span>Building</span><div class="chips" data-field="building_type"></div></div>
+<!-- =============== LOGIN =============== -->
+<div id="screen-login" class="screen">
+  <h1 class="logo"><span class="name js-name"></span><span class="sub js-sub"></span></h1>
   <div class="field">
-    <button type="button" class="photo-btn" id="photoBtn">Add a photo</button>
-    <input type="file" id="photoInput" accept="image/*" capture="environment" class="hidden">
-    <img id="photoPreview" class="hidden" alt="Photo preview">
+    <label for="email">Email</label>
+    <input id="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off">
   </div>
-  <div class="field"><textarea id="notes" placeholder="Notes (optional)"></textarea></div>
-  <div class="row">
-    <button class="ghost" id="tagCancel">Cancel</button>
-    <button class="primary" id="tagSave" disabled>Save tag</button>
-  </div>
-</div>
-
-<!-- DETAIL SHEET -->
-<div class="backdrop" id="detailBackdrop"></div>
-<div class="sheet" id="detailSheet">
-  <h2 id="detailTitle">Glass block</h2>
-  <img id="detailPhoto" class="hidden" alt="Glass block photo">
-  <dl id="detailList"></dl>
-  <div class="row">
-    <button class="ghost danger" id="detailDelete">Delete</button>
-    <button class="ghost" id="detailEdit">Edit</button>
-    <button class="primary" id="detailClose">Close</button>
-  </div>
-</div>
-
-<!-- DONE TAGGING SHEET -->
-<div class="backdrop" id="doneBackdrop"></div>
-<div class="sheet" id="doneSheet">
-  <h2>Done tagging?</h2>
-  <p id="doneText" style="color:var(--muted);margin:6px 0 18px;line-height:1.45"></p>
-  <button class="primary" id="doneAdd" style="margin-bottom:10px">Add details now</button>
-  <button class="ghost" id="doneSkip" style="width:100%">Skip, keep them as they are</button>
-</div>
-
-<!-- PROFILE SHEET -->
-<div class="backdrop" id="profBackdrop"></div>
-<div class="sheet" id="profSheet">
-  <h2>Your profile</h2>
-  <div style="display:flex;align-items:center;gap:16px;margin:14px 0 20px">
-    <div id="profAv" style="line-height:0"></div>
-    <div>
-      <button type="button" class="photo-btn" id="avBtn" style="width:auto;padding:10px 16px">Change photo</button>
-      <input type="file" id="avInput" accept="image/*" class="hidden">
+  <div class="field">
+    <label for="password">Password</label>
+    <div class="pw-row">
+      <input id="password" type="password" autocomplete="current-password">
+      <button type="button" id="pw-toggle" aria-label="Show or hide password">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1F5F6E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
     </div>
   </div>
-  <div class="field"><label for="profName">Name</label><input id="profName" type="text" maxlength="30"></div>
-  <div class="field"><span>Colour: <b id="swName" style="color:var(--frost)"></b></span><div id="swatches"></div></div>
-  <div class="row">
-    <button class="ghost" id="profCancel">Cancel</button>
-    <button class="primary" id="profSave">Save profile</button>
-  </div>
-  <button class="ghost danger" id="signOut" style="width:100%;margin-top:12px">Sign out</button>
+  <div id="login-error" class="error"></div>
+  <button id="login-btn" class="tile pinkt">Log in</button>
 </div>
 
-<div id="toast"></div>
+<!-- =============== STUDIO HOME =============== -->
+<div id="screen-studio" class="screen">
+  <div class="top-bar">
+    <button id="menu-btn" class="pill" aria-label="Menu" style="min-width:64px;padding:0 18px">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1F5F6E" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <span id="item-count" class="count"></span>
+  </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <div id="menu" class="panel" hidden>
+    <button id="backup-btn" class="chip" style="min-height:64px;font-size:20px">Download a backup</button>
+    <button id="logout-btn" class="chip" style="min-height:64px;font-size:20px">Log out</button>
+  </div>
+
+  <h1 class="logo small"><span class="name js-name"></span><span class="sub js-sub"></span></h1>
+
+  <button id="add-item" class="add-item">
+    <svg class="spark" style="left:12px;top:-30px" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z" fill="#E3A33A"/></svg>
+    <svg class="spark" style="right:20px;top:-28px" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z" fill="#6B2F8F"/></svg>
+    <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+    Add Item
+  </button>
+
+  <div class="grid2">
+    <button id="tile-pieces" class="tile burg" style="grid-column:1 / -1;min-height:110px">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#FBF1E3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.700 5.500 6 .9-4.400 4.200 1 6L12 16.800 6.700 19.600l1-6L3.300 9.400l6-.9z"/></svg>
+      Pieces
+    </button>
+    <button id="tile-glazes" class="tile teal">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#FBF1E3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 4c3 1.500 5 4.500 5 8 0 3.300-2.700 6-7 6s-7-2.700-7-6c0-3.500 2-6.500 5-8z"/></svg>
+      My Glazes
+    </button>
+    <button id="tile-combos" class="tile plum">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#FBF1E3" stroke-width="2" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg>
+      Glaze Combos
+    </button>
+    <button id="tile-clay" class="tile terra">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#FBF1E3" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 15c0-5 3-9 8-9s8 4 8 9c0 2-1.500 3-3 3H7c-1.500 0-3-1-3-3z"/></svg>
+      Clay Bodies
+    </button>
+    <button id="tile-tools" class="tile mint">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1B3B33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 6.500a4 4 0 005 5L20 12l-8 8a2.100 2.100 0 01-3-3l8-8z"/><path d="M5 5l4 4"/></svg>
+      Tools
+    </button>
+    <button id="tile-notes" class="tile honey" style="grid-column:1 / -1;min-height:96px">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#2B1A1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg>
+      Notes
+    </button>
+  </div>
+
+  <button id="tile-search" class="tile white">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1F5F6E" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M16 16l5 5"/></svg>
+    Search everything
+  </button>
+
+  <div id="lately" class="lately" hidden>
+    <h3>Lately</h3>
+    <div id="lately-row" class="lately-row"></div>
+  </div>
+  <div id="app-ver" class="ver"></div>
+</div>
+
+<!-- =============== LIST (glazes / combos / works) =============== -->
+<div id="screen-list" class="screen">
+  <div class="top-bar">
+    <button class="pill js-go-studio">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F5F6E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      Back
+    </button>
+    <span id="ls-count" class="count"></span>
+  </div>
+  <div id="ls-title" class="h2" style="margin:0">My Glazes</div>
+  <button id="ls-add" class="tile pinkt" style="min-height:76px;font-size:24px">+ Add</button>
+  <input id="ls-q" class="txt" type="search" placeholder="Search by name" autocomplete="off">
+  <div style="display:flex;gap:10px;width:100%">
+    <button id="ls-filter-btn" class="chip" style="flex:1">Filters</button>
+    <button id="ls-clear" class="chip dashed" hidden>Clear</button>
+  </div>
+  <div id="ls-quick" style="display:flex;gap:10px;width:100%" hidden></div>
+  <div id="ls-panel" class="panel" hidden></div>
+  <div id="ls-grid" class="gl-grid"></div>
+</div>
+
+<!-- =============== SEARCH =============== -->
+<div id="screen-search" class="screen">
+  <div class="top-bar">
+    <button class="pill js-go-studio">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F5F6E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      Back
+    </button>
+    <span id="sr-count" class="count"></span>
+  </div>
+  <div class="h2" style="margin:0">Search everything</div>
+  <input id="sr-q" class="txt" type="search" placeholder="Try a name, colour, tag…" autocomplete="off">
+  <div id="sr-body" style="width:100%;display:flex;flex-direction:column;gap:10px"></div>
+</div>
+
+<!-- =============== GLAZE DETAIL =============== -->
+<div id="screen-detail" class="screen">
+  <div class="top-bar">
+    <button id="d-back" class="pill">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F5F6E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      Back
+    </button>
+  </div>
+  <div id="d-body" class="g-body"></div>
+</div>
+
+<!-- =============== ADD ITEM: what are you adding? =============== -->
+<div id="screen-add" class="screen">
+  <div class="top-bar">
+    <button class="pill js-go-studio">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F5F6E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      Back
+    </button>
+  </div>
+  <div class="h2">What are you adding?</div>
+  <button id="choose-work" class="tile row burg">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#FBF1E3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.700 5.500 6 .9-4.400 4.200 1 6L12 16.800 6.700 19.600l1-6L3.300 9.400l6-.9z"/></svg>
+    <span class="t">A Piece<span class="hint">Something you're making or have made</span></span>
+  </button>
+  <button id="choose-glaze" class="tile row pinkt">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 4c3 1.500 5 4.500 5 8 0 3.300-2.700 6-7 6s-7-2.700-7-6c0-3.500 2-6.500 5-8z"/></svg>
+    <span class="t">A Glaze<span class="hint">One glaze you own</span></span>
+  </button>
+  <button id="choose-combo" class="tile row plum">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#FBF1E3" stroke-width="2" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg>
+    <span class="t">A Glaze Combo<span class="hint">Two or more glazes together</span></span>
+  </button>
+  <button id="choose-clay" class="tile row terra">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#FBF1E3" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 15c0-5 3-9 8-9s8 4 8 9c0 2-1.500 3-3 3H7c-1.500 0-3-1-3-3z"/></svg>
+    <span class="t">A Clay Body<span class="hint">A clay you have</span></span>
+  </button>
+  <button id="choose-tool" class="tile row mint">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#1B3B33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 6.500a4 4 0 005 5L20 12l-8 8a2.100 2.100 0 01-3-3l8-8z"/><path d="M5 5l4 4"/></svg>
+    <span class="t">A Tool<span class="hint">Something in your studio</span></span>
+  </button>
+  <button id="choose-note" class="tile row honey">
+    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#2B1A1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg>
+    <span class="t">A Note<span class="hint">Something to remember</span></span>
+  </button>
+</div>
+
+<!-- =============== ADD GLAZE (step-by-step) =============== -->
+<div id="screen-glaze" class="screen">
+  <div class="top-bar">
+    <button id="g-back" class="pill">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1F5F6E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      Back
+    </button>
+    <button id="g-savenow" class="pill" hidden>Save now</button>
+  </div>
+  <div id="g-dots" class="dots" aria-hidden="true"></div>
+  <div id="g-body" class="g-body"></div>
+  <button id="g-next" class="tile pinkt" style="min-height:84px;font-size:28px">Next</button>
+</div>
+
+<input type="file" id="in-cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="in-lib" accept="image/*" multiple hidden>
+<div id="overlay" class="overlay"><span id="overlay-text">Saving…</span></div>
+
+<div id="toast" class="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const SUPABASE_URL = "https://wupafyrlpzxbvhpvpfvg.supabase.co";
-const SUPABASE_KEY = "sb_publishable_3O7138aIMet40AwenYXGNQ_5hPBZewU";
-const START_VIEW = { lat: 49.8951, lng: -97.1384, zoom: 12 }; // Winnipeg, used when nothing is tagged yet
+/* =====================================================================
+   SETTINGS
+   ===================================================================== */
+const SUPABASE_URL = "https://prdylxlscsmsndxrwzpk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_nXCSUQXO1kClzVR4l4l1kQ_pAokhVV4";
+const APP_NAME = "Be Curious";
+const APP_SUBTITLE = "Lauren's Studio";
+const APP_VERSION = "v12";
+/* ===================================================================== */
 
-const OPTIONS = {
-  block_type: ["Clear", "Wave", "Cross-ribbed", "Frosted", "Vented", "Other"],
-  colour: ["Clear", "Blue", "Green", "Amber", "White / frosted", "Other"],
-  building_type: ["Residential", "Commercial", "Public / other"]
-};
-
-const PALETTE = [
-  { n: "Aqua", c: "#62d6c8" }, { n: "Sky", c: "#6db5ff" }, { n: "Violet", c: "#a393f7" }, { n: "Orchid", c: "#ee8fd0" },
-  { n: "Coral", c: "#ff8a80" }, { n: "Amber", c: "#f0b44c" }, { n: "Lime", c: "#b9e35f" }, { n: "Sand", c: "#e4d3a8" }
-];
-
+const $ = (id) => document.getElementById(id);
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-let user = null, myName = "", map = null, markerLayer = null, meMarker = null;
-let profiles = {}, avatarUrls = {}, tagNames = {};
-let mode = "detailed", sessionIds = [], review = null, quickBusy = false;
+document.title = APP_NAME;
+const verEl = $("app-ver"); if(verEl) verEl.textContent = APP_VERSION;
+document.querySelectorAll(".js-name").forEach(e => e.textContent = APP_NAME);
+document.querySelectorAll(".js-sub").forEach(e => e.textContent = APP_SUBTITLE);
 
-const store = {
-  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v){ try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } }
-};
-const sessionKey = () => "gb_session_" + (user ? user.id : "");
-function loadSession(){
-  try { const a = JSON.parse(store.get(sessionKey()) || "[]"); sessionIds = Array.isArray(a) ? a : []; }
-  catch { sessionIds = []; }
+function show(name){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $("screen-" + name).classList.add("active");
+  window.scrollTo(0,0);
 }
-function saveSession(){ store.set(sessionKey(), JSON.stringify(sessionIds)); }
-function renderSession(){
-  const n = sessionIds.length;
-  $("sessionBar").classList.toggle("hidden", n === 0);
-  $("sessionText").textContent = `${n} ${n === 1 ? "tag" : "tags"} this session`;
-}
-function removeFromSession(id){ sessionIds = sessionIds.filter(x => x !== id); saveSession(); renderSession(); }
-
-function paintMode(){
-  document.querySelectorAll("#modeToggle button").forEach(b => b.classList.toggle("on", b.dataset.m === mode));
-}
-$("modeToggle").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  mode = b.dataset.m; store.set("gb_mode", mode); paintMode();
-  toast(mode === "simple" ? "Simple mode: one tap saves your spot" : "Detailed mode: add info as you tag");
-});
-mode = store.get("gb_mode") === "simple" ? "simple" : "detailed";
-paintMode();
-let rows = [], current = null, here = null, photoBlob = null, picked = {};
-let editing = null, editLoc = null, moveMarker = null;
-
+let toastTimer;
 function toast(msg){
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+function overlay(msg){ $("overlay-text").textContent = msg || ""; $("overlay").classList.toggle("show", !!msg); }
+
+/* ---------- small helpers ---------- */
+const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch(e){ return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+const lsDel = (k) => { try { localStorage.removeItem(k); } catch(e){} };
+const uuid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+  : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==="x"?r:(r&3|8)).toString(16); });
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- login ---------- */
+$("pw-toggle").onclick = () => { const p = $("password"); p.type = p.type === "password" ? "text" : "password"; };
+async function doLogin(){
+  $("login-error").textContent = "";
+  const email = $("email").value.trim(), password = $("password").value;
+  if(!email || !password){ $("login-error").textContent = "Please type your email and password."; return; }
+  $("login-btn").disabled = true; $("login-btn").textContent = "Logging in…";
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  $("login-btn").disabled = false; $("login-btn").textContent = "Log in";
+  if(error){ $("login-error").textContent = "That didn't work. Check your email and password."; }
+}
+$("login-btn").onclick = doLogin;
+$("password").addEventListener("keydown", e => { if(e.key === "Enter") doLogin(); });
+$("logout-btn").onclick = async () => { await sb.auth.signOut(); };
+
+/* =====================================================================
+   CONSTANTS
+   ===================================================================== */
+const CONES   = [{v:"low", t:"Low fire",  h:"Cone 05/06"}, {v:"mid", t:"Mid fire", h:"Cone 5/6"}];
+const COLOURS = [
+  ["Red","#C62828"],["Orange","#EF6C00"],["Yellow","#F9C82E"],["Green","#2E8B57"],
+  ["Blue","#1F5FA8"],["Purple","#6B2F8F"],["Pink","#E8579A"],["Brown","#7B4A2A"],
+  ["Grey","#8A8F98"],["Black","#1B1B1B"],["White","#F4F1EA"],["Clear","repeating-linear-gradient(45deg,#fff 0 6px,#d8e6ea 6px 12px)"]
+];
+const TEXTURES = ["Glossy","Satin","Matte","Speckled","Crackle","Textured"];
+const APPLICATIONS = [{v:"dip", t:"Dip"}, {v:"paint", t:"Paint"}, {v:"spray", t:"Spray"}, {v:"other", t:"Other"}];
+const COATS = [1, 2, 3, 4];
+const STARTER_TAGS = {
+  glaze: ["Favourite","Layers well","Runs","Test again","Food safe"],
+  combo: ["Favourite","Reliable","Surprising","Test again"],
+  work:  ["Mug","Bowl","Plate","Vase","Planter","Gift","For sale","Experiment"],
+  clay:  ["Favourite","Throws well","Handbuilding","Sculpting","Test again"],
+  tool:  ["Favourite","Borrowed","Needs replacing","Wheel","Handbuilding"],
+  note:  ["Idea","To do","Recipe","Supplier","Firing log","Remember"]
+};
+const COMMON_BRANDS = [
+  {name:"Amaco", website:"https://www.amaco.com"}, {name:"Mayco", website:"https://www.maycocolors.com"},
+  {name:"Spectrum", website:"https://www.spectrumglazes.com"}, {name:"Duncan", website:"https://www.duncanceramics.com"},
+  {name:"Coyote", website:"https://www.coyoteclay.com"}, {name:"Laguna", website:"https://www.lagunaclay.com"}
+];
+const PHOTO_KEYS = { glaze: ["jar","fired"], combo: ["combo"], work: ["main"], clay: ["main"], tool: ["main"], note: [] };
+const NOUN = { glaze: "glaze", combo: "combo", work: "piece", clay: "clay body", tool: "tool", note: "note" };
+const TOOL_TYPES = ["Carving","Brush","Rib","Sponge","Wire","Cutter","Stamp","Trimming","Measuring","Other"];
+const CLAY_TEXTURES = ["Smooth","Grogged","Speckled","Rough"];
+const isGL = (k) => k === "glaze" || k === "clay";
+const texturesFor = (k) => k === "clay" ? CLAY_TEXTURES : TEXTURES;
+const LAST_KEY = "studioLastGlaze", DRAFT_KEY = "studioGlazeDraft", LAST_APPLY = "studioLastApply";
+
+let CUSTOM_HEX = {};
+function rebuildCustom(){
+  CUSTOM_HEX = {};
+  ALL.forEach(it => { const d = it.details || {};
+    if(it.colour && d.colour_hex) CUSTOM_HEX[it.colour] = d.colour_hex;
+    if(d.fired_colour && d.fired_colour_hex) CUSTOM_HEX[d.fired_colour] = d.fired_colour_hex; });
+}
+const colourHex = (n) => (COLOURS.find(c => c[0] === n) || [])[1] || (typeof G !== "undefined" && G && G.hexes && G.hexes[n]) || CUSTOM_HEX[n] || "#ccc";
+function colourOptions(){
+  const names = new Set(COLOURS.map(c => c[0])), out = COLOURS.slice();
+  const extra = [...Object.keys(CUSTOM_HEX), ...((typeof G !== "undefined" && G) ? [...Object.keys(G.hexes || {}), G.colour, G.firedColour] : [])];
+  extra.forEach(n => { if(n && !names.has(n)){ names.add(n); out.push([n, colourHex(n)]); } });
+  return out;
+}
+const BASE_CONES = ["low","mid","both"];
+function coneOptions(kind){
+  const out = (kind === "clay" ? [...CONES, {v:"both", t:"Either", h:"Works at both"}] : CONES.slice());
+  const seen = new Set(BASE_CONES);
+  const vals = [...ALL.filter(i => i.category === "glaze" || i.category === "clay").map(i => (i.details || {}).cone), (typeof G !== "undefined" && G) ? G.cone : null];
+  vals.forEach(v => { if(v && !seen.has(v)){ seen.add(v); out.push({ v, t: v, h: "" }); } });
+  return out;
+}
+function textureOptions(kind){
+  const base = texturesFor(kind), out = base.slice();
+  const vals = [...items(kind).flatMap(i => (i.texture || "").split(", ")), ...((typeof G !== "undefined" && G && G.kind === kind) ? G.textures : [])];
+  vals.forEach(v => { if(v && !out.includes(v)) out.push(v); });
+  return out;
+}
+function toolTypeOptions(){
+  const out = TOOL_TYPES.slice();
+  [...items("tool").map(t => (t.details || {}).type), (typeof G !== "undefined" && G) ? G.toolType : null].forEach(v => { if(v && !out.includes(v)) out.push(v); });
+  return out;
+}
+const coneLabel = (v) => v === "both" ? "Low or mid fire" : v === "low" ? "Low fire · cone 05/06" : v === "mid" ? "Mid fire · cone 5/6" : (v || "");
+const appLabel = (v) => (APPLICATIONS.find(a => a.v === v) || {}).t || "";
+const photoUrl = (path) => sb.storage.from("studio-photos").getPublicUrl(path).data.publicUrl;
+function brandLink(b){
+  if(b.website){ return /^https?:\/\//i.test(b.website) ? b.website : "https://" + b.website; }
+  return "https://www.google.com/search?q=" + encodeURIComponent(b.name + " glaze");
 }
 
-/* ---------- sign-in ---------- */
-function show(id){ ["login","nameBox","app"].forEach(x => $(x).classList.toggle("hidden", x !== id)); }
-
-async function route(){
-  const { data } = await sb.auth.getSession();
-  user = data.session ? data.session.user : null;
-  if (!user) { profiles = {}; sessionIds = []; return show("login"); }
-  await loadProfiles();
-  if (!profiles[user.id]) {
-    const nm = user.user_metadata && user.user_metadata.name;
-    if (!nm) return show("nameBox");
-    await createProfile(nm);
-  }
-  myName = (profiles[user.id] && profiles[user.id].name) || (user.user_metadata && user.user_metadata.name) || "Me";
-  loadSession(); renderSession();
-  show("app");
-  updateAvatarBtn();
-  refreshAll(false);
+/* =====================================================================
+   DATA: everything she owns, loaded in one go (it's small)
+   ===================================================================== */
+let ALL = [], LINKS = [], CG = [], BRANDS = [];
+const items = (cat) => ALL.filter(i => i.category === cat);
+const byId = (id) => ALL.find(i => i.id === id);
+const photosOf = (it) => (it.studio_photos || []).slice().sort((a,b) => String(a.created_at).localeCompare(String(b.created_at)));
+function coverPhoto(it){
+  const ps = photosOf(it); if(!ps.length) return null;
+  const want = (it.details || {}).cover;
+  return (want && ps.find(p => p.id === want)) || ps[ps.length - 1];   // chosen cover, otherwise the newest photo
+}
+function coverOf(it){ const p = coverPhoto(it); return p ? photoUrl(p.path) : null; }
+const clayOf = (workId) => { const l = LINKS.find(l => l.item_id === workId && l.role === "clay"); return l ? l.linked_id : null; };
+const linksOf = (workId) => LINKS.filter(l => l.item_id === workId && l.role !== "clay").sort((a,b) => (a.sort_order||0) - (b.sort_order||0));
+const comboGlazes = (comboId) => CG.filter(r => r.combo_id === comboId).sort((a,b) => a.layer_order - b.layer_order).map(r => r.glaze_id);
+function usedIn(id){
+  const combos = CG.filter(r => r.glaze_id === id).map(r => byId(r.combo_id));
+  const works = LINKS.filter(l => l.linked_id === id).map(l => byId(l.item_id));
+  return [...new Set([...combos, ...works].filter(Boolean))];
+}
+function knownLocations(){ return [...new Set(items("tool").map(t => (t.details || {}).location).filter(Boolean))]; }
+function knownTags(kind){
+  const n = {}; items(kind).forEach(i => (i.tags || []).forEach(t => n[t] = (n[t] || 0) + 1));
+  return Object.keys(n).sort((a,b) => n[b] - n[a]);
 }
 
-async function createProfile(name){
-  const used = Object.values(profiles).map(p => p.colour);
-  const free = PALETTE.find(o => !used.includes(o.c)) || PALETTE[0];
-  const { data, error } = await sb.from("glass_profiles").insert({ user_id: user.id, name, colour: free.c }).select().single();
-  if (error) { console.error(error); return false; }
-  profiles[user.id] = data; return true;
-}
-
-$("loginForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  $("loginBtn").disabled = true; $("loginErr").textContent = "";
-  const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
-  $("loginBtn").disabled = false;
-  if (error) { $("loginErr").textContent = "Couldn't sign in. Check your email and password."; return; }
-  route();
-});
-
-$("nameSave").addEventListener("click", async () => {
-  const n = $("nameInput").value.trim();
-  if (!n) return;
-  if (!(await createProfile(n))) { toast("Couldn't save your name. Try again."); return; }
-  route();
-});
-
-/* ---------- navigation & data ---------- */
-function showView(name){
-  ["home", "map", "list"].forEach(v => {
-    $("view-" + v).classList.toggle("hidden", name !== v);
-    $("nav" + v[0].toUpperCase() + v.slice(1)).classList.toggle("on", name === v);
-  });
-  if (name === "map") { ensureMap(); refreshAll(true); }
-  else refreshAll(false);
-}
-$("navHome").onclick = () => showView("home");
-$("navMap").onclick = () => showView("map");
-$("navList").onclick = () => showView("list");
-
-async function loadRows(){
-  const { data, error } = await sb.from("glass_blocks").select("*").order("created_at", { ascending: false });
-  if (error) { toast("Couldn't load the tags."); return false; }
-  rows = data; tagNames = {};
-  rows.forEach(r => { if (!tagNames[r.user_id]) tagNames[r.user_id] = r.tagged_by; });
+async function loadAll(){
+  const [a, l, c] = await Promise.all([
+    sb.from("studio_items").select("id,category,name,brand_id,colour,texture,tags,notes,details,created_at,studio_photos(id,kind,path,created_at)").order("created_at", { ascending: false }),
+    sb.from("studio_links").select("id,item_id,linked_id,role,application,coats,sort_order"),
+    sb.from("studio_combo_glazes").select("id,combo_id,glaze_id,layer_order")
+  ]);
+  const err = a.error || l.error || c.error;
+  if(err){ console.error(err); toast("Couldn't load: " + (err.message || "try again")); return false; }
+  ALL = a.data || []; LINKS = l.data || []; CG = c.data || []; rebuildCustom();
   return true;
 }
-async function refreshAll(fit){
-  const [ok] = await Promise.all([loadRows(), loadProfiles()]);
-  if (!ok) return;
-  updateAvatarBtn();
-  renderScore(); renderList();
-  if (map) renderMarkers(fit);
+async function loadBrands(){
+  const { data, error } = await sb.from("studio_brands").select("id,name,website").order("name");
+  if(error){ console.error(error); return; }
+  BRANDS = data || [];
+  if(G && typeof G.step === "number" && stepsOf(G)[G.step] === "brand") render();
 }
-function refreshCount(){ return refreshAll(false); }
-
-/* ---------- profiles ---------- */
-const colourOf = id => { const c = profiles[id] && profiles[id].colour; return /^#[0-9a-f]{6}$/i.test(c || "") ? c : PALETTE[0].c; };
-const nameOf = (id, fb) => (profiles[id] && profiles[id].name) || fb || tagNames[id] || "Someone";
-const avatarUrlOf = id => { const p = profiles[id], c = p && p.avatar_path && avatarUrls[p.avatar_path]; return c ? c.url : null; };
-
-function avatarHTML(id, size, o = {}){
-  const c = o.colour || colourOf(id), nm = o.name || nameOf(id);
-  const url = o.url !== undefined ? o.url : avatarUrlOf(id);
-  const inner = url ? `<img src="${esc(url)}" alt="">` : esc((nm || "?").trim().charAt(0).toUpperCase());
-  return `<span class="av" style="--pc:${c};width:${size}px;height:${size}px;font-size:${Math.round(size * 0.45)}px">${inner}</span>`;
-}
-function updateAvatarBtn(){ if (user) $("profileBtn").innerHTML = avatarHTML(user.id, 34); }
-
-async function loadProfiles(){
-  const { data, error } = await sb.from("glass_profiles").select("*");
-  if (error) { console.error(error); return; }
-  profiles = {}; data.forEach(p => { profiles[p.user_id] = p; });
-  const now = Date.now();
-  const need = Object.values(profiles).map(p => p.avatar_path)
-    .filter(path => path && (!avatarUrls[path] || now - avatarUrls[path].t > 30 * 60000));
-  if (!need.length) return;
-  const res = await sb.storage.from("glassblock-photos").createSignedUrls(need, 3600);
-  (res.data || []).forEach(d => { if (d.signedUrl) avatarUrls[d.path] = { url: d.signedUrl, t: now }; });
+async function refreshAll(){
+  if(await loadAll()){ renderLately(); $("item-count").textContent = ALL.length === 1 ? "1 item" : ALL.length + " items"; }
 }
 
-/* ---------- scoreboard ---------- */
-function renderScore(){
-  const counts = {};
-  rows.forEach(r => { counts[r.user_id] = (counts[r.user_id] || 0) + 1; });
-  Object.keys(profiles).forEach(id => { if (!(id in counts)) counts[id] = 0; });
-  if (user && !(user.id in counts)) counts[user.id] = 0;
-  const arr = Object.entries(counts).sort((a, b) => b[1] - a[1] || nameOf(a[0]).localeCompare(nameOf(b[0])));
-  const top = arr.length > 1 && arr[0][1] > arr[1][1] ? arr[0][0] : null;
-  $("count").innerHTML = `<strong>${rows.length}</strong><br>${rows.length === 1 ? "block" : "blocks"} found so far`;
-  $("score").innerHTML = arr.slice(0, 4).map(([id, c]) =>
-    `<div class="sc${id === top ? " lead" : ""}" style="--pc:${colourOf(id)}">${avatarHTML(id, 34)}<div class="sc-n">${c}</div><div class="sc-name">${esc(nameOf(id))}</div></div>`).join("");
+/* ---------- home ---------- */
+function goHome(){ show("studio"); $("menu").hidden = true; refreshAll(); if(!BRANDS.length) loadBrands(); }
+document.querySelectorAll(".js-go-studio").forEach(b => b.onclick = goHome);
+$("add-item").onclick = () => show("add");
+function renderLately(){
+  const list = ALL.filter(i => coverOf(i)).slice(0, 4);
+  $("lately").hidden = !list.length;
+  $("lately-row").innerHTML = list.map(i => `<button data-id="${i.id}"><div class="lt"><img src="${coverOf(i)}" alt=""></div><span>${esc(i.name)}</span></button>`).join("");
+}
+$("lately-row").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if(b) openDetail(b.dataset.id, { type: "studio" }); });
+
+const soon = () => toast("Coming soon ✨");
+$("tile-search").onclick = () => openSearch();
+$("menu-btn").onclick = () => { $("menu").hidden = !$("menu").hidden; };
+$("backup-btn").onclick = () => downloadBackup();
+$("tile-glazes").onclick = () => openList("glaze");
+$("tile-combos").onclick = () => openList("combo");
+$("tile-pieces").onclick = () => openList("work");
+$("tile-clay").onclick   = () => openList("clay");
+$("tile-tools").onclick  = () => openList("tool");
+$("tile-notes").onclick  = () => openList("note");
+$("choose-note").onclick = () => startNew("note", "add");
+$("choose-tool").onclick = () => startNew("tool", "add");
+$("choose-clay").onclick = () => startNew("clay", "add");
+$("choose-glaze").onclick = () => startNew("glaze", "add");
+$("choose-combo").onclick = () => startNew("combo", "add");
+$("choose-work").onclick  = () => startNew("work", "add");
+
+/* =====================================================================
+   THE STEP-BY-STEP SCREENS (add + edit, for glazes, combos and works)
+   ===================================================================== */
+let G = null, RESUME = null, brandFormOpen = false, pendingKind = "jar";
+
+function stepsOf(g){
+  if(g.kind === "glaze") return ["photos","name","brand","cone","colour","firedcolour","texture","tags"];
+  if(g.kind === "combo") return ["photos","comboglazes","name","tags"];
+  if(g.kind === "note") return ["notebody","name","tags"];
+  if(g.kind === "clay") return ["photos","name","brand","cone","colour","texture","tags"];
+  if(g.kind === "tool") return ["photos","name","tooltype","location","tags"];
+  return ["photos","name","status","worklinks", ...g.links.map((_, i) => "apply" + i), "clay","tags"];
+}
+function newItem(kind){
+  const last = lsGet(LAST_KEY) || {};
+  const g = { kind, id: uuid(), step: 0, backTo: "add", photos: {}, name: "", nameEdited: false, brandId: null, cone: null,
+    colour: null, firedColour: null, textures: [], tags: [], notes: "", cglazes: [], links: [], status: "in_progress", clayId: null, toolType: null, location: "", hexes: {}, cover: null,
+    itemSaved: false, relDone: false, same: {}, editing: false, editReturn: false, removed: [], dirty: false, detailsBase: {} };
+  PHOTO_KEYS[kind].forEach(k => g.photos[k] = []);
+  if(kind === "glaze"){
+    g.brandId = last.brandId || null; g.cone = (last.cone === "low" || last.cone === "mid") ? last.cone : null;
+    ["brandId","cone"].forEach(k => { if(g[k]) g.same[k] = true; });
+  }
+  return g;
+}
+function saveDraft(){
+  if(!G || G.step === "done") return;
+  if(G.editing){ G.dirty = true; return; }
+  if(G.kind !== "glaze") return;
+  lsSet(DRAFT_KEY, { id: G.id, step: G.step, name: G.name, brandId: G.brandId, cone: G.cone, colour: G.colour,
+    firedColour: G.firedColour, textures: G.textures, tags: G.tags, notes: G.notes, hexes: G.hexes });
+}
+function startNew(kind, backTo){
+  const draft = kind === "glaze" ? lsGet(DRAFT_KEY) : null;
+  G = newItem(kind); G.backTo = backTo || "add";
+  if(draft && draft.name && draft.name.trim()){ RESUME = draft; G.step = "resume"; } else { RESUME = null; }
+  brandFormOpen = false; show("glaze"); render();
+  if(isGL(kind) && !BRANDS.length) loadBrands();
+  loadAll().then(() => { if(G && $("screen-glaze").classList.contains("active")) render(true); });
 }
 
-/* ---------- list ---------- */
-let listFilter = "All";
-const fmtWhen = iso => {
-  const d = new Date(iso), o = { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
-  if (d.getFullYear() !== new Date().getFullYear()) o.year = "numeric";
-  return d.toLocaleString([], o);
+/* ---------- drawing a screen ---------- */
+function render(keepScroll){
+  const s = G.step, steps = stepsOf(G);
+  const name = (typeof s === "string") ? s : steps[s];
+  const isNum = typeof s === "number";
+  const nameIdx = steps.indexOf("name");
+  $("g-back").hidden = (s === "done");
+  $("g-savenow").hidden = !(isNum && !G.editing && s >= nameIdx && s < steps.length - 1 && G.name.trim());
+  $("g-dots").innerHTML = (isNum && !G.editReturn) ? steps.map((_, i) => `<i class="${i < s ? "done" : i === s ? "cur" : ""}"></i>`).join("") : "";
+  $("g-next").hidden = !isNum;
+  if(isNum) $("g-next").textContent = nextLabel(name, s === steps.length - 1);
+  $("g-body").innerHTML = bodyFor(name);
+  if(!keepScroll) window.scrollTo(0,0);
+}
+function autoTitle(t){ const first = (t || "").trim().split(/\n/)[0].trim(); return first.length > 40 ? first.slice(0, 40).trim() + "…" : (first || "Note"); }
+function nextLabel(name, isLast){
+  if(G.editReturn) return "Done";
+  if(isLast) return "Save " + NOUN[G.kind];
+  return hasValue(name) ? "Next" : "Skip";
+}
+function hasValue(step){
+  if(step.startsWith("apply")){ const l = G.links[Number(step.slice(5))]; return !!(l && (l.application || l.coats)); }
+  return ({ photos: Object.values(G.photos).some(a => a.length), name: true, brand: !!G.brandId, cone: !!G.cone,
+    colour: !!G.colour, firedcolour: !!G.firedColour, texture: G.textures.length > 0, tags: true,
+    comboglazes: true, status: true, worklinks: G.links.length > 0, clay: !!G.clayId, tooltype: !!G.toolType, location: !!G.location, notebody: !!G.notes.trim() })[step];
+}
+const title = (t, sub) => `<h2 class="g-title">${t}</h2>${sub ? `<p class="g-sub">${sub}</p>` : ""}`;
+const clearBtn = (key) => G[key] ? `<button class="chip dashed" data-act="clearsel" data-key="${key}" style="min-height:60px;align-self:center">Clear my choice</button>` : "";
+function addOwnHTML(step, ph, withHex){
+  if(!brandFormOpen) return `<button class="chip dashed" data-act="openown" style="min-height:64px;align-self:center">+ Add your own</button>`;
+  return `<div class="addown"><input id="ao-name" class="txt" type="text" autocapitalize="words" placeholder="${ph}">
+    ${withHex ? `<label class="ao-col"><span>Swatch colour</span><input id="ao-hex" type="color" value="#2F8F8F"></label>` : ""}
+    <button class="chip on" data-act="addown" data-step="${step}" style="min-height:64px">Add</button></div>`;
+}
+const sameNote = (k) => G.same[k] ? `<p class="g-same">Same as last time. Tap to keep it.</p>` : "";
+
+const allPhotos = () => Object.values(G.photos).flat();
+const allPhotoCount = () => allPhotos().length;
+function effCoverId(){
+  const all = allPhotos(); if(!all.length) return null;
+  if(G.cover && all.some(p => p.id === G.cover)) return G.cover;
+  return all.reduce((a, b) => ((b.t || 0) >= (a.t || 0) ? b : a)).id;
+}
+function photoCard(kind, heading, hint){
+  const arr = G.photos[kind];
+  const thumbs = arr.length
+    ? arr.map((p, i) => `<div class="thumb"><img src="${p.url}" alt=""><button data-act="rm" data-kind="${kind}" data-i="${i}" aria-label="Remove photo">×</button>${allPhotoCount() > 1 ? `<button class="star ${p.id === effCoverId() ? "on" : ""}" data-act="cover" data-id="${p.id}" aria-label="Make cover photo">★</button>` : ""}</div>`).join("")
+    : `<span class="hint2">${hint}</span>`;
+  return `<div class="photo-card"><h3>${heading}</h3><div class="thumbs">${thumbs}</div>
+    <div class="btnrow"><button class="chip" data-act="cam" data-kind="${kind}">Take photo</button>
+    <button class="chip" data-act="lib" data-kind="${kind}">From library</button></div>
+    ${allPhotoCount() > 1 ? `<p class="g-sub" style="margin:6px 0 0">Tap the ★ to choose the cover photo. Otherwise the newest one is used.</p>` : ""}</div>`;
+}
+function pickGrid(list, order, act){
+  act = act || "togglepick";
+  if(!list.length) return `<p class="g-sub">Nothing here yet.</p>`;
+  return `<div class="gl-grid pick-grid">${list.map(it => {
+    const n = order.indexOf(it.id) + 1, img = coverOf(it);
+    return `<button class="gcard pickcard ${n ? "on" : ""}" data-act="${act}" data-id="${it.id}" data-name="${esc(it.name.toLowerCase())}">
+      <div class="ph">${img ? `<img src="${img}" alt="" loading="lazy">` : "No photo"}<span class="badgenum" ${n ? "" : "hidden"}>${n || ""}</span></div>
+      <div class="meta"><div class="nm">${esc(it.name)}</div></div></button>`;
+  }).join("")}</div>`;
+}
+const pickOrder = () => G.kind === "combo" ? G.cglazes : stepsOf(G)[G.step] === "clay" ? (G.clayId ? [G.clayId] : []) : G.links.map(l => l.id);
+
+const BODIES = {
+  resume: () => `${title("Welcome back!", "You didn't finish this one")}
+    <button class="opt" data-act="resume-yes">Continue “${esc(RESUME ? RESUME.name : "")}”</button>
+    <button class="opt" data-act="resume-no">Start a new glaze</button>`,
+
+  photos: () => {
+    if(G.kind === "glaze") return `${title("Photos", "Totally optional. You can add more later.")}
+      ${photoCard("jar", "The jar or a swatch", "No photo yet")}${photoCard("fired", "A fired example", "No photo yet")}`;
+    if(G.kind === "combo") return `${title("Photos", "What does the combo look like fired?")}${photoCard("combo", "Photos of the combo", "No photo yet")}`;
+    if(G.kind === "tool") return `${title("Photos", "Optional")}${photoCard("main", "Photos of the tool", "No photo yet")}`;
+    if(G.kind === "clay") return `${title("Photos", "Optional")}${photoCard("main", "Photos of the clay", "No photo yet")}`;
+    return `${title("Photos", "The piece as it is right now")}${photoCard("main", "Photos of the piece", "No photo yet")}`;
+  },
+
+  name: () => {
+    if(G.kind === "combo" && !G.name.trim() && !G.nameEdited && G.cglazes.length){
+      G.name = G.cglazes.map(id => (byId(id) || {}).name).filter(Boolean).join(" + ");
+    }
+    if(G.kind === "note") return `${title("Give it a title?", "Optional. We'll use the first few words if you skip.")}
+      <input id="g-name" class="txt" type="text" autocomplete="off" autocapitalize="sentences" placeholder="e.g. Firing schedule" value="${esc(G.name)}">`;
+    const ph = { glaze: "e.g. Celadon Blue", combo: "e.g. Blue over honey", work: "e.g. Tall mug", clay: "e.g. B-Mix white", tool: "e.g. Yellow rib" }[G.kind];
+    return `${title(G.kind === "work" ? "What's it called?" : "What's it called?")}
+      <input id="g-name" class="txt" type="text" autocomplete="off" autocapitalize="words" placeholder="${ph}" value="${esc(G.name)}">`;
+  },
+
+  brand: () => {
+    const sel = BRANDS.find(b => b.id === G.brandId);
+    const mine = BRANDS.map(b => `<button class="chip ${G.brandId === b.id ? "on" : ""}" data-act="brand" data-id="${b.id}">${esc(b.name)}</button>`).join("");
+    const have = new Set(BRANDS.map(b => b.name.toLowerCase()));
+    const sug = COMMON_BRANDS.filter(b => !have.has(b.name.toLowerCase()))
+      .map(b => `<button class="chip dashed" data-act="suggest" data-name="${esc(b.name)}">+ ${esc(b.name)}</button>`).join("");
+    const link = sel ? `<a class="linkrow" href="${esc(brandLink(sel))}" target="_blank" rel="noopener">Visit ${esc(sel.name)}'s website ›</a>` : "";
+    const form = brandFormOpen
+      ? `<input id="bf-name" class="txt" type="text" autocapitalize="words" placeholder="Brand name">
+         <input id="bf-site" class="txt" type="text" inputmode="url" autocapitalize="none" placeholder="Website (optional)">
+         <button class="chip on" data-act="brand-save" style="min-height:64px">Add this brand</button>`
+      : `<button class="chip dashed" data-act="brand-new">+ A different brand</button>`;
+    return `${title(G.kind === "clay" ? "Who sells it?" : "Who makes it?")}${sameNote("brandId")}
+      <div class="chips">${mine}${sug}</div>${link}<div class="chips" style="flex-direction:column;align-items:stretch">${form}</div>`;
+  },
+
+  cone: () => `${title("Which firing?")}${sameNote("cone")}` +
+    coneOptions(G.kind).map(c => `<button class="opt ${G.cone === c.v ? "on" : ""}" data-act="pick" data-key="cone" data-val="${esc(c.v)}">${esc(c.t)}${c.h ? `<span class="hint">${c.h}</span>` : ""}</button>`).join("") +
+    addOwnHTML("cone", "e.g. Cone 10") + clearBtn("cone"),
+
+  colour: () => `${title(G.kind === "clay" ? "What colour is it after firing?" : "What colour is it in the jar?")}
+    <div class="sw-grid">${colourOptions().map(([n, c]) => `<button class="sw ${G.colour === n ? "on" : ""}" data-act="pick" data-key="colour" data-val="${esc(n)}"><span class="dot" style="background:${c}"></span>${esc(n)}</button>`).join("")}</div>
+    ${addOwnHTML("colour", "Colour name, e.g. Teal", true)}${clearBtn("colour")}`,
+
+  firedcolour: () => `${title("What colour is it after firing?")}
+    <div class="sw-grid">${colourOptions().map(([n, c]) => `<button class="sw ${G.firedColour === n ? "on" : ""}" data-act="pick" data-key="firedColour" data-val="${esc(n)}"><span class="dot" style="background:${c}"></span>${esc(n)}</button>`).join("")}</div>
+    ${addOwnHTML("firedcolour", "Colour name, e.g. Teal", true)}${clearBtn("firedColour")}`,
+
+  texture: () => `${title("What's it like?", "Pick as many as you like")}
+    <div class="chips">${textureOptions(G.kind).map(t => `<button class="chip ${G.textures.includes(t) ? "on" : ""}" data-act="multi" data-key="textures" data-val="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    ${addOwnHTML("texture", "e.g. Waxy")}`,
+
+  comboglazes: () => `${title("Which glazes?", "Tap them in the order you put them on, bottom layer first.")}
+    <input id="pick-q" class="txt" type="search" placeholder="Search glazes" autocomplete="off">
+    ${pickGrid(items("glaze"), G.cglazes)}`,
+
+  status: () => `${title("Where is it at?")}
+    <button class="opt ${G.status === "in_progress" ? "on" : ""}" data-act="pick" data-key="status" data-val="in_progress">Still in progress</button>
+    <button class="opt ${G.status === "complete" ? "on" : ""}" data-act="pick" data-key="status" data-val="complete">Finished</button>`,
+
+  worklinks: () => `${title("What glazes did you use?", "Pick glazes and combos. You can skip this.")}
+    <input id="pick-q" class="txt" type="search" placeholder="Search" autocomplete="off">
+    ${items("combo").length ? `<h4 class="subhead">Combos</h4>${pickGrid(items("combo"), pickOrder())}` : ""}
+    ${items("glaze").length ? `<h4 class="subhead">Glazes</h4>${pickGrid(items("glaze"), pickOrder())}` : ""}`,
+
+  notebody: () => `${title("What do you want to remember?")}
+    <textarea id="g-notebody" class="txt" style="min-height:240px" placeholder="Type your note here">${esc(G.notes)}</textarea>`,
+
+  tooltype: () => `${title("What kind of tool?")}
+    <div class="chips">${toolTypeOptions().map(t => `<button class="chip ${G.toolType === t ? "on" : ""}" data-act="pick" data-key="toolType" data-val="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    ${addOwnHTML("tooltype", "e.g. Scraper")}${clearBtn("toolType")}`,
+
+  location: () => {
+    const known = knownLocations(); if(G.location && !known.includes(G.location)) known.push(G.location);
+    return `${title("Where do you keep it?", "Optional")}
+      <div class="chips">${known.map(c => `<button class="chip ${G.location === c ? "on" : ""}" data-act="setloc" data-val="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      <div style="display:flex;gap:10px;width:100%"><input id="g-loc" class="txt" type="text" placeholder="e.g. Blue drawer" style="flex:1">
+      <button class="chip on" data-act="addloc" style="min-height:68px">Add</button></div>`;
+  },
+
+  clay: () => {
+    const list = items("clay");
+    return `${title("What clay did you use?", "Optional")}
+      ${list.length ? pickGrid(list, G.clayId ? [G.clayId] : [], "pickclay") : `<p class="g-sub">No clay bodies yet. Add some from Clay Bodies on the home screen, then edit this piece to choose one.</p>`}`;
+  },
+
+  tags: () => {
+    const kt = knownTags(G.kind), starters = STARTER_TAGS[G.kind];
+    const all = [...kt, ...starters.filter(t => !kt.includes(t)), ...G.tags.filter(t => !kt.includes(t) && !starters.includes(t))];
+    return `${title(G.kind === "note" ? "Tags" : "Tags & notes", "Tap tags to add them, or make up your own.")}
+      <div class="chips">${all.map(t => `<button class="chip ${G.tags.includes(t) ? "on" : ""}" data-act="multi" data-key="tags" data-val="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+      <div style="display:flex;gap:10px;width:100%"><input id="g-tag" class="txt" type="text" placeholder="New tag" style="flex:1">
+      <button class="chip on" data-act="addtag" style="min-height:68px">Add</button></div>
+      ${G.kind === "note" ? "" : `<textarea id="g-note" class="txt" placeholder="Anything to remember? (optional)">${esc(G.notes)}</textarea>`}`;
+  },
+
+  editmenu: () => {
+    const brand = BRANDS.find(b => b.id === G.brandId);
+    const photoN = Object.values(G.photos).reduce((n, a) => n + a.length, 0);
+    const P = ["photos", "Photos", photoN ? photoN + (photoN === 1 ? " photo" : " photos") : ""];
+    const T = ["tags", "Tags & notes", G.tags.length ? G.tags.join(", ") : (G.notes ? "Notes" : "")];
+    let rows;
+    const clayName = (byId(G.clayId) || {}).name || "";
+    if(G.kind === "note") rows = [["notebody","Note",G.notes.trim().slice(0, 40)], ["name","Title",G.name], ["tags","Tags",G.tags.join(", ")]];
+    else if(G.kind === "tool") rows = [P, ["name","Name",G.name], ["tooltype","Kind",G.toolType || ""], ["location","Kept in",G.location], T];
+    else if(G.kind === "clay") rows = [P, ["name","Name",G.name], ["brand","Brand",brand ? brand.name : ""], ["cone","Firing",coneLabel(G.cone)],
+      ["colour","Colour after firing",G.colour], ["texture","Texture",G.textures.join(", ")], T];
+    else if(G.kind === "glaze") rows = [P, ["name","Name",G.name], ["brand","Brand",brand ? brand.name : ""], ["cone","Firing",coneLabel(G.cone)],
+      ["colour","Colour in the jar",G.colour], ["firedcolour","Colour after firing",G.firedColour], ["texture","Texture",G.textures.join(", ")], T];
+    else if(G.kind === "combo") rows = [P, ["comboglazes","Glazes",G.cglazes.map(id => (byId(id) || {}).name).filter(Boolean).join(" + ")], ["name","Name",G.name], T];
+    else rows = [P, ["name","Name",G.name], ["status","Status",G.status === "complete" ? "Finished" : "In progress"],
+      ["worklinks","Glazes & combos used",G.links.map(l => (byId(l.id) || {}).name).filter(Boolean).join(", ")],
+      ...G.links.map((l, i) => ["apply" + i, "How: " + ((byId(l.id) || {}).name || "?"), applySummary(l)]),
+      ["clay","Clay",clayName], T];
+    return `${title("Edit " + esc(G.name), "Tap anything to change it")}
+      ${rows.map(([s, l, v]) => `<button class="erow" data-act="editstep" data-step="${s}"><span class="el">${esc(l)}</span><span class="ev">${v ? esc(v) : "Not set"}</span></button>`).join("")}
+      <button class="tile pinkt" data-act="saveedit" style="min-height:84px;font-size:28px;margin-top:6px">Save changes</button>`;
+  },
+
+  done: () => {
+    const img = Object.values(G.photos).flat()[0];
+    return `<div class="done-wrap">
+      ${img ? `<img class="done-img" src="${img.url}" alt="">` : ""}
+      ${title("Saved!")}<div class="done-name">${esc(G.name)}</div>
+      <button class="tile pinkt" data-act="again" style="min-height:92px;font-size:28px">Add another ${NOUN[G.kind]}</button>
+      <button class="pill" data-act="finish" style="min-height:64px;font-size:22px">All done</button></div>`;
+  }
 };
-function renderList(){
-  const mine = user ? user.id : null;
-  const ids = [...new Set(rows.map(r => r.user_id))]
-    .sort((a, b) => a === mine ? -1 : b === mine ? 1 : nameOf(a).localeCompare(nameOf(b)));
-  if (listFilter !== "All" && !ids.includes(listFilter)) listFilter = "All";
-  $("listTabs").innerHTML = ["All", ...ids].map(t => {
-    const n = t === "All" ? rows.length : rows.filter(r => r.user_id === t).length;
-    const label = t === "All" ? "All" : `<span class="dot" style="--pc:${colourOf(t)}"></span>${esc(nameOf(t))}`;
-    return `<button type="button" class="chip${t === listFilter ? " on" : ""}" data-t="${esc(t)}">${label} (${n})</button>`;
-  }).join("");
-  const list = listFilter === "All" ? rows : rows.filter(r => r.user_id === listFilter);
-  const by = listFilter === "All";
-  if (!list.length) { $("tbl").innerHTML = '<tr><td class="empty">No tags here yet.</td></tr>'; return; }
-  $("tbl").innerHTML = `<thead><tr><th>When</th>${by ? "<th>By</th>" : ""}<th>Type</th><th>Colour</th><th>Building</th><th>Photo</th><th>Notes</th></tr></thead><tbody>` +
-    list.map(r => `<tr class="r" data-id="${esc(r.id)}"><td>${esc(fmtWhen(r.created_at))}</td>` +
-      (by ? `<td><span class="dot" style="--pc:${colourOf(r.user_id)}"></span>${esc(nameOf(r.user_id, r.tagged_by))}</td>` : "") +
-      `<td>${esc(r.block_type || "–")}</td><td>${esc(r.colour || "–")}</td><td>${esc(r.building_type || "–")}</td>` +
-      `<td>${r.photo_path ? "Yes" : "–"}</td><td class="notes">${esc(r.notes || "")}</td></tr>`).join("") + "</tbody>";
+function applySummary(l){ return [appLabel(l.application), l.coats ? (l.coats === 4 ? "4+" : l.coats) + (l.coats === 1 ? " coat" : " coats") : ""].filter(Boolean).join(" · "); }
+function applyBody(i){
+  const l = G.links[i], it = byId(l.id) || { name: "?" };
+  if(!l.touched){
+    const prev = i > 0 ? G.links[i - 1] : lsGet(LAST_APPLY);
+    if(!l.application && !l.coats && prev && (prev.application || prev.coats)){ l.application = prev.application || null; l.coats = prev.coats || null; l.fromPrev = true; }
+    l.touched = true;
+  }
+  const img = coverOf(it);
+  return `${title(esc(it.name), "How did you use it on this piece?")}
+    ${img ? `<img class="done-img" style="width:110px;height:110px;align-self:center" src="${img}" alt="">` : ""}
+    ${l.fromPrev ? `<p class="g-same">Same as last time. Tap to change.</p>` : ""}
+    <h4 class="subhead">Application</h4>
+    <div class="chips">${APPLICATIONS.map(a => `<button class="chip ${l.application === a.v ? "on" : ""}" data-act="setlink" data-i="${i}" data-key="application" data-val="${a.v}">${a.t}</button>`).join("")}</div>
+    <h4 class="subhead">Coats</h4>
+    <div class="chips">${COATS.map(n => `<button class="chip ${l.coats === n ? "on" : ""}" data-act="setlink" data-i="${i}" data-key="coats" data-val="${n}">${n === 4 ? "4+" : n}</button>`).join("")}</div>`;
 }
-$("listTabs").addEventListener("click", e => {
-  const b = e.target.closest(".chip"); if (!b) return;
-  listFilter = b.dataset.t; renderList();
-});
-$("tbl").addEventListener("click", e => {
-  const tr = e.target.closest("tr[data-id]"); if (!tr) return;
-  const r = rows.find(x => x.id === tr.dataset.id); if (r) openDetail(r);
-});
+function bodyFor(name){ return name.startsWith("apply") ? applyBody(Number(name.slice(5))) : BODIES[name](); }
 
-/* ---------- tagging ---------- */
-function buildChips(){
-  document.querySelectorAll("#tagSheet .chips").forEach(box => {
-    const f = box.dataset.field;
-    box.innerHTML = OPTIONS[f].map(o => `<button type="button" class="chip" data-v="${esc(o)}">${esc(o)}</button>`).join("");
-    box.onclick = e => {
-      const b = e.target.closest(".chip"); if (!b) return;
-      const was = b.classList.contains("on");
-      box.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
-      if (!was) { b.classList.add("on"); picked[f] = b.dataset.v; } else { delete picked[f]; }
-    };
+/* ---------- moving between screens ---------- */
+function goStep(delta){ G.step += delta; brandFormOpen = false; saveDraft(); render(); }
+function next(){
+  const steps = stepsOf(G), step = steps[G.step];
+  if(step === "notebody"){
+    if(!G.notes.trim()){ toast("Please write something first"); return; }
+    if(!G.nameEdited || !G.name.trim()) G.name = autoTitle(G.notes);
+  }
+  if(step === "name" && !G.name.trim()){ if(G.kind === "note") G.name = autoTitle(G.notes); else { toast("Please type a name first"); return; } }
+  if(step === "comboglazes" && G.cglazes.length < 2){ toast("Please pick at least two glazes"); return; }
+  if(G.editReturn){ G.editReturn = false; G.step = "editmenu"; render(); return; }
+  if(G.step === steps.length - 1){ saveNew(); return; }
+  goStep(1);
+}
+$("g-next").onclick = next;
+$("g-savenow").onclick = () => saveNew();
+$("g-back").onclick = () => {
+  if(G.step === "editmenu"){
+    if(G.dirty && !confirm("Leave without saving your changes?")) return;
+    renderDetail(G.id); return;
+  }
+  if(G.editReturn){ G.editReturn = false; G.step = "editmenu"; render(); return; }
+  if(typeof G.step !== "number" || G.step === 0){ leaveWizard(); return; }
+  goStep(-1);
+};
+function leaveWizard(){ if(G.backTo === "list") openList(LIST.kind, LIST.preset); else show("add"); }
+
+/* ---------- taps inside a screen ---------- */
+$("g-body").addEventListener("click", async (e) => {
+  const el = e.target.closest("[data-act]"); if(!el) return;
+  const act = el.dataset.act, key = el.dataset.key, val = el.dataset.val;
+  if(act === "pick"){
+    const clearing = (G[key] === val && key !== "status");
+    G[key] = clearing ? null : val; if(G.same) G.same[key] = false;
+    saveDraft(); render(clearing);
+    if(!clearing) setTimeout(() => { if(G.step !== "done") next(); }, 260);
+  } else if(act === "clearsel"){
+    G[key] = null; if(G.same) G.same[key] = false; saveDraft(); render(true);
+  } else if(act === "openown"){
+    brandFormOpen = true; render(true); const f = $("ao-name"); if(f) f.focus();
+  } else if(act === "addown"){
+    const name = $("ao-name").value.trim().replace(/,/g, " ");
+    if(!name){ toast("Please type a name first"); return; }
+    const st = el.dataset.step; brandFormOpen = false;
+    if(st === "texture"){
+      const ex = textureOptions(G.kind).find(x => x.toLowerCase() === name.toLowerCase()) || name;
+      if(!G.textures.includes(ex)) G.textures.push(ex);
+      saveDraft(); render(true); return;
+    }
+    if(st === "cone"){ const ex = coneOptions(G.kind).find(c => c.t.toLowerCase() === name.toLowerCase() || c.v.toLowerCase() === name.toLowerCase()); G.cone = ex ? ex.v : name; }
+    else if(st === "tooltype"){ G.toolType = toolTypeOptions().find(x => x.toLowerCase() === name.toLowerCase()) || name; }
+    else {
+      const ex = colourOptions().find(c => c[0].toLowerCase() === name.toLowerCase());
+      const nm = ex ? ex[0] : name; if(!ex) G.hexes[nm] = $("ao-hex").value;
+      if(st === "colour") G.colour = nm; else G.firedColour = nm;
+    }
+    saveDraft(); render();
+    setTimeout(() => { if(G.step !== "done") next(); }, 260);
+  } else if(act === "multi"){
+    const arr = G[key], i = arr.indexOf(val); if(i >= 0) arr.splice(i, 1); else arr.push(val);
+    saveDraft(); render(true);
+  } else if(act === "togglepick"){
+    const id = el.dataset.id;
+    if(G.kind === "combo"){ const i = G.cglazes.indexOf(id); if(i >= 0) G.cglazes.splice(i, 1); else G.cglazes.push(id); }
+    else { const i = G.links.findIndex(l => l.id === id); if(i >= 0) G.links.splice(i, 1); else G.links.push({ id, role: (byId(id) || {}).category || "glaze", application: null, coats: null }); }
+    G.dirty = true; refreshPickBadges();
+  } else if(act === "setlink"){
+    const l = G.links[Number(el.dataset.i)]; const v = key === "coats" ? Number(val) : val;
+    l[key] = (l[key] === v) ? null : v; l.fromPrev = false; G.dirty = true; render(true);
+  } else if(act === "setloc"){
+    G.location = (G.location === val) ? "" : val; G.dirty = true; render(true);
+    if(G.location && !G.editReturn) setTimeout(() => { if(G.step !== "done") next(); }, 260);
+  } else if(act === "addloc"){
+    const t = $("g-loc").value.trim(); if(!t) return; G.location = t; G.dirty = true; render(true);
+  } else if(act === "pickclay"){
+    G.clayId = (G.clayId === el.dataset.id) ? null : el.dataset.id; G.dirty = true; refreshPickBadges();
+    if(G.clayId && !G.editReturn) setTimeout(() => { if(G.step !== "done") next(); }, 260);
+  } else if(act === "brand"){
+    G.brandId = (G.brandId === el.dataset.id) ? null : el.dataset.id; G.same.brandId = false; saveDraft(); render(true);
+  } else if(act === "suggest"){
+    const b = COMMON_BRANDS.find(x => x.name === el.dataset.name); await addBrand(b.name, b.website);
+  } else if(act === "brand-new"){
+    brandFormOpen = true; render(true); const f = $("bf-name"); if(f) f.focus();
+  } else if(act === "brand-save"){
+    const n = $("bf-name").value.trim(); if(!n){ toast("Please type the brand name"); return; }
+    await addBrand(n, $("bf-site").value.trim());
+  } else if(act === "addtag"){
+    addTypedTag();
+  } else if(act === "cam" || act === "lib"){
+    pendingKind = el.dataset.kind; $(act === "cam" ? "in-cam" : "in-lib").click();
+  } else if(act === "cover"){
+    G.cover = (G.cover === el.dataset.id) ? null : el.dataset.id; G.dirty = true; render(true);
+  } else if(act === "rm"){
+    const arr = G.photos[el.dataset.kind], p = arr[Number(el.dataset.i)];
+    if(G.cover === p.id) G.cover = null;
+    if(p.existing) G.removed.push({ id: p.id, path: p.path }); else URL.revokeObjectURL(p.url);
+    arr.splice(Number(el.dataset.i), 1); G.dirty = true; render(true);
+  } else if(act === "editstep"){
+    G.step = stepsOf(G).indexOf(el.dataset.step); G.editReturn = true; brandFormOpen = false; render();
+  } else if(act === "saveedit"){
+    saveEdit();
+  } else if(act === "resume-yes"){
+    const { step, ...rest } = RESUME; Object.assign(G, rest); G.id = RESUME.id; G.same = {};
+    G.step = (typeof step === "number" ? Math.min(step, stepsOf(G).length - 1) : 1);
+    if(G.cone === "high") G.cone = "mid";
+    render();
+  } else if(act === "resume-no"){
+    lsDel(DRAFT_KEY); const back = G.backTo; G = newItem("glaze"); G.backTo = back; render();
+  } else if(act === "again"){
+    const back = G.backTo, k = G.kind; G = newItem(k); G.backTo = back; render();
+  } else if(act === "finish"){
+    if(G.backTo === "list") openList(LIST.kind, LIST.preset); else goHome();
+  }
+});
+function refreshPickBadges(){
+  const order = pickOrder();
+  document.querySelectorAll("#g-body .pickcard").forEach(c => {
+    const n = order.indexOf(c.dataset.id) + 1;
+    c.classList.toggle("on", !!n);
+    const b = c.querySelector(".badgenum"); b.hidden = !n; b.textContent = n || "";
   });
+  const steps = stepsOf(G); $("g-next").textContent = nextLabel(steps[G.step], G.step === steps.length - 1);
+}
+$("g-body").addEventListener("input", (e) => {
+  const id = e.target.id;
+  if(id === "g-name"){ G.name = e.target.value; G.nameEdited = true; $("g-savenow").hidden = !G.name.trim() || G.editing; }
+  else if(id === "g-note" || id === "g-notebody") G.notes = e.target.value;
+  else if(id === "pick-q"){
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll("#g-body .pickcard").forEach(c => c.style.display = (!q || c.dataset.name.includes(q)) ? "" : "none");
+  }
+  saveDraft();
+});
+$("g-body").addEventListener("keydown", (e) => {
+  if(e.key !== "Enter") return;
+  if(e.target.id === "g-name"){ e.preventDefault(); next(); }
+  else if(e.target.id === "ao-name"){ e.preventDefault(); const b = document.querySelector("[data-act=addown]"); if(b) b.click(); }
+  else if(e.target.id === "g-loc"){ e.preventDefault(); const t = e.target.value.trim(); if(t){ G.location = t; G.dirty = true; render(true); } }
+  else if(e.target.id === "g-tag"){ e.preventDefault(); addTypedTag(); }
+});
+function addTypedTag(){
+  const inp = $("g-tag"), t = inp.value.trim(); if(!t) return;
+  const existing = [...knownTags(G.kind), ...STARTER_TAGS[G.kind], ...G.tags].find(x => x.toLowerCase() === t.toLowerCase());
+  const tag = existing || t; if(!G.tags.includes(tag)) G.tags.push(tag);
+  saveDraft(); render(true);
+}
+async function addBrand(name, website){
+  const found = BRANDS.find(b => b.name.toLowerCase() === name.toLowerCase());
+  if(found){ G.brandId = found.id; G.same.brandId = false; brandFormOpen = false; saveDraft(); render(true); return; }
+  const { data, error } = await sb.from("studio_brands").insert({ name, website: website || null }).select("id,name,website").single();
+  if(error){ console.error(error); toast("Couldn't add that brand: " + (error.message || "try again")); return; }
+  BRANDS.push(data); BRANDS.sort((a,b) => a.name.localeCompare(b.name));
+  G.brandId = data.id; G.same.brandId = false; brandFormOpen = false; saveDraft(); render(true);
 }
 
-function openSheet(name){ $(name + "Backdrop").classList.add("open"); $(name + "Sheet").classList.add("open"); }
-function closeSheet(name){ $(name + "Backdrop").classList.remove("open"); $(name + "Sheet").classList.remove("open"); }
+/* ---------- photos ---------- */
+async function shrink(file){
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+  catch(e){ bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); }); }
+  const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight, k = Math.min(1, 1600 / Math.max(w, h));
+  const c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise(res => c.toBlob(res, "image/jpeg", 0.82));
+}
+async function takeFiles(input){
+  const files = Array.from(input.files || []); input.value = "";
+  for(const f of files){
+    try { const blob = await shrink(f); G.photos[pendingKind].push({ id: uuid(), t: Date.now(), blob, url: URL.createObjectURL(blob) }); G.dirty = true; }
+    catch(e){ console.error(e); toast("That photo didn't work. Try another."); }
+  }
+  if(stepsOf(G)[G.step] === "photos") render(true);
+}
+$("in-cam").addEventListener("change", e => takeFiles(e.target));
+$("in-lib").addEventListener("change", e => takeFiles(e.target));
+async function uploadNewPhotos(uid){
+  let failed = 0;
+  for(const kind of Object.keys(G.photos)){
+    const keep = [];
+    for(const p of G.photos[kind]){
+      if(p.done){ keep.push(p); continue; }
+      const path = `${uid}/${G.id}/${uuid()}.jpg`;
+      const up = await sb.storage.from("studio-photos").upload(path, p.blob, { contentType: "image/jpeg" });
+      let ok = !up.error;
+      if(ok){ const r = await sb.from("studio_photos").insert({ id: p.id, item_id: G.id, kind, path }); ok = !r.error; }
+      if(ok){ p.done = true; } else failed++;
+      keep.push(p);
+    }
+    G.photos[kind] = keep;
+  }
+  return failed;
+}
 
-$("tagBtn").addEventListener("click", () => {
-  if (mode === "simple") { quickTag(); return; }
-  editing = null; editLoc = null; review = null;
-  $("tagCancel").textContent = "Cancel";
-  $("tagTitle").textContent = "New glass block"; $("tagSave").textContent = "Save tag";
-  $("locEdit").classList.add("hidden"); $("gpsStatus").classList.remove("hidden");
-  here = null; photoBlob = null; picked = {};
-  buildChips();
-  $("notes").value = ""; $("photoInput").value = "";
-  $("photoPreview").classList.add("hidden"); $("photoBtn").textContent = "Add a photo";
-  $("tagSave").disabled = true;
-  setStatus("Finding your location…", false);
-  openSheet("tag");
-  if (!navigator.geolocation) return setStatus("This browser can't share location.", false);
-  navigator.geolocation.getCurrentPosition(pos => {
-    here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-    setStatus(`Location locked (within ${Math.round(pos.coords.accuracy)} m)`, true);
-    $("tagSave").disabled = false;
-  }, err => {
-    setStatus(err.code === 1 ? "Location is blocked. Allow location for this site in your browser settings, then try again."
-                              : "Couldn't get your location. Step outside or try again.", false);
-  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
-});
-
-function setStatus(t, ok){ const s = $("gpsStatus"); s.textContent = t; s.classList.toggle("ok", !!ok); }
-
-/* ---------- simple mode ---------- */
-async function quickTag(){
-  if (quickBusy) return;
-  if (!navigator.geolocation) { toast("This browser can't share location."); return; }
-  quickBusy = true;
-  const btn = $("tagBtn"); btn.classList.add("busy"); btn.textContent = "Locating…";
+/* ---------- saving ---------- */
+function rowFor(g){
+  const row = { name: g.name.trim(), tags: g.tags, notes: g.notes.trim() || null };
+  if(isGL(g.kind)){
+    const hx = (n) => (n && !COLOURS.some(c => c[0] === n)) ? colourHex(n) : null;
+    const d = { ...g.detailsBase, cone: g.cone, fired_colour: g.kind === "glaze" ? g.firedColour : null,
+      colour_hex: hx(g.colour), fired_colour_hex: g.kind === "glaze" ? hx(g.firedColour) : null };
+    Object.keys(d).forEach(k => d[k] == null && delete d[k]);
+    Object.assign(row, { brand_id: g.brandId, colour: g.colour, texture: g.textures.length ? g.textures.join(", ") : null, details: d });
+  } else if(g.kind === "note"){
+    row.details = { ...g.detailsBase };
+  } else if(g.kind === "tool"){
+    const d = { ...g.detailsBase, type: g.toolType, location: g.location || null };
+    Object.keys(d).forEach(k => d[k] == null && delete d[k]);
+    row.details = d;
+  } else if(g.kind === "combo"){
+    row.details = { ...g.detailsBase };
+  } else {
+    const d = { ...g.detailsBase, medium: "ceramic", status: g.status };
+    if(g.clayId) delete d.clay;
+    if(g.status === "complete") d.completed_at = d.completed_at || new Date().toISOString(); else delete d.completed_at;
+    Object.keys(d).forEach(k => d[k] == null && delete d[k]);
+    row.details = d;
+  }
+  if(row.details){ if(g.cover) row.details.cover = g.cover; else delete row.details.cover; }
+  return row;
+}
+async function writeRelations(g){
+  if(g.kind === "combo"){
+    let r = await sb.from("studio_combo_glazes").delete().eq("combo_id", g.id); if(r.error) throw r.error;
+    if(g.cglazes.length){
+      r = await sb.from("studio_combo_glazes").insert(g.cglazes.map((gid, i) => ({ combo_id: g.id, glaze_id: gid, layer_order: i + 1 })));
+      if(r.error) throw r.error;
+    }
+  } else if(g.kind === "work"){
+    let r = await sb.from("studio_links").delete().eq("item_id", g.id); if(r.error) throw r.error;
+    if(g.links.length){
+      r = await sb.from("studio_links").insert(g.links.map((l, i) => ({ item_id: g.id, linked_id: l.id, role: l.role, application: l.application || null, coats: l.coats || null, sort_order: i })));
+      if(r.error) throw r.error;
+    }
+    if(g.clayId){
+      r = await sb.from("studio_links").insert({ item_id: g.id, linked_id: g.clayId, role: "clay", sort_order: 99 });
+      if(r.error) throw r.error;
+    }
+  }
+}
+async function saveNew(){
+  if(G.kind === "note" && !G.name.trim()) G.name = autoTitle(G.notes);
+  if(!G.name.trim()){ toast("Please type a name first"); return; }
+  overlay("Saving…");
   try {
-    const pos = await new Promise((res, rej) =>
-      navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }));
-    const { data, error } = await sb.from("glass_blocks")
-      .insert({ tagged_by: myName, lat: pos.coords.latitude, lng: pos.coords.longitude }).select().single();
-    if (error) throw error;
-    sessionIds.push(data.id); saveSession(); renderSession();
-    if (navigator.vibrate) navigator.vibrate(40);
-    toast(`Tagged! ${sessionIds.length} this session`);
-    refreshAll(false);
-  } catch (err) {
-    toast(err && err.code === 1 ? "Location is blocked. Allow it in your browser settings."
-        : err && err.code ? "Couldn't get your location. Try again." : "Couldn't save the tag. Check your connection.");
+    const { data: u } = await sb.auth.getUser(); const uid = u.user.id;
+    if(!G.itemSaved){
+      const { error } = await sb.from("studio_items").insert({ id: G.id, category: G.kind, ...rowFor(G) });
+      if(error) throw error;
+      G.itemSaved = true;
+    }
+    if(!G.relDone){ await writeRelations(G); G.relDone = true; }
+    const failed = await uploadNewPhotos(uid);
+    overlay("");
+    if(failed){ toast(failed + (failed === 1 ? " photo" : " photos") + " didn't upload. Tap Save again to retry."); return; }
+    if(G.kind === "glaze"){ lsSet(LAST_KEY, { brandId: G.brandId, cone: G.cone }); lsDel(DRAFT_KEY); }
+    if(G.kind === "work" && G.links.length){ const l = G.links[G.links.length - 1]; lsSet(LAST_APPLY, { application: l.application, coats: l.coats }); }
+    G.step = "done"; render(); refreshAll();
+  } catch(err){
+    console.error(err); overlay(""); toast("Couldn't save: " + ((err && err.message) || "check your connection"));
   }
-  btn.classList.remove("busy"); btn.textContent = "Tag a block"; quickBusy = false;
+}
+async function saveEdit(){
+  if(G.kind === "note" && !G.name.trim()) G.name = autoTitle(G.notes);
+  if(!G.name.trim()){ toast("Please type a name first"); return; }
+  overlay("Saving…");
+  try {
+    const { data: u } = await sb.auth.getUser(); const uid = u.user.id;
+    const { error } = await sb.from("studio_items").update({ ...rowFor(G), updated_at: new Date().toISOString() }).eq("id", G.id);
+    if(error) throw error;
+    await writeRelations(G);
+    if(G.removed.length){
+      const r = await sb.from("studio_photos").delete().in("id", G.removed.map(x => x.id)); if(r.error) throw r.error;
+      await sb.storage.from("studio-photos").remove(G.removed.map(x => x.path));
+      G.removed = [];
+    }
+    const failed = await uploadNewPhotos(uid);
+    if(failed){ overlay(""); toast(failed + (failed === 1 ? " photo" : " photos") + " didn't upload. Tap Save changes to retry."); return; }
+    await loadAll(); overlay(""); G.dirty = false; renderLately(); renderDetail(G.id);
+  } catch(err){
+    console.error(err); overlay(""); toast("Couldn't save: " + ((err && err.message) || "check your connection"));
+  }
 }
 
-$("doneBtn").addEventListener("click", () => {
-  const n = sessionIds.length;
-  $("doneText").textContent = `${n} ${n === 1 ? "tag is" : "tags are"} saved. Want to add type, colour, photos and notes? You can also edit any tag later from the Map or List.`;
-  openSheet("done");
-});
-$("doneBackdrop").onclick = () => closeSheet("done");
-$("doneSkip").addEventListener("click", () => {
-  const n = sessionIds.length;
-  sessionIds = []; saveSession(); renderSession(); closeSheet("done");
-  toast(`Done! ${n} ${n === 1 ? "tag" : "tags"} saved`);
-});
-$("doneAdd").addEventListener("click", async () => {
-  closeSheet("done");
-  const { data, error } = await sb.from("glass_blocks").select("*").in("id", sessionIds).order("created_at", { ascending: true });
-  if (error) { toast("Couldn't load your tags."); return; }
-  if (!data.length) { sessionIds = []; saveSession(); renderSession(); return; }
-  review = { queue: data, i: 0 };
-  openEdit(data[0]);
-});
+/* =====================================================================
+   LISTS: My Glazes, Glaze Combos, Works in Progress, Finished Works
+   ===================================================================== */
+let LIST = { kind: "glaze", preset: null }, LF = { q: "", open: false, sel: {} };
 
-function saveLabel(){
-  if (review) return review.i === review.queue.length - 1 ? "Save & finish" : "Save & next";
-  return editing ? "Save changes" : "Save tag";
+function listTitle(){
+  if(LIST.kind === "glaze") return "My Glazes";
+  if(LIST.kind === "combo") return "Glaze Combos";
+  return LIST.kind === "clay" ? "Clay Bodies" : LIST.kind === "tool" ? "Tools" : LIST.kind === "note" ? "Notes" : "Pieces";
 }
-function advanceReview(){
-  removeFromSession(review.queue[review.i].id);
-  review.i++;
-  if (review.i >= review.queue.length) {
-    review = null; editing = null; closeSheet("tag"); toast("All done!"); refreshAll(false); return;
+async function openList(kind, preset){
+  LIST = { kind, preset: preset || null }; LF = { q: "", open: false, sel: { ...(preset || {}) } };
+  $("ls-title").textContent = listTitle(); $("ls-q").value = "";
+  $("ls-add").textContent = "+ Add a " + (kind === "combo" ? "glaze combo" : NOUN[kind]);
+  $("ls-quick").hidden = kind !== "work";
+  show("list"); renderList();
+  if(isGL(kind) && !BRANDS.length) loadBrands().then(renderList);
+  await loadAll(); renderList();
+}
+function matches(it){
+  const d = it.details || {}, s = LF.sel;
+  if(LF.q && !it.name.toLowerCase().includes(LF.q.trim().toLowerCase())) return false;
+  if(s.tag && !(it.tags || []).includes(s.tag)) return false;
+  if(isGL(LIST.kind)){
+    if(s.cone && d.cone !== s.cone) return false;
+    if(s.colour && (d.fired_colour || it.colour) !== s.colour) return false;
+    if(s.texture && !(it.texture || "").split(", ").includes(s.texture)) return false;
+    if(s.brand && it.brand_id !== s.brand) return false;
+  } else if(LIST.kind === "tool"){
+    if(s.type && d.type !== s.type) return false;
+    if(s.loc && d.location !== s.loc) return false;
+  } else if(LIST.kind === "combo"){
+    if(s.glaze && !comboGlazes(it.id).includes(s.glaze)) return false;
+  } else {
+    if(s.status && (d.status || "in_progress") !== s.status) return false;
+    if(s.used && !linksOf(it.id).some(l => l.linked_id === s.used)) return false;
+    if(s.clay && clayOf(it.id) !== s.clay) return false;
   }
-  openEdit(review.queue[review.i]);
+  return true;
 }
-function endReview(){
-  review = null; editing = null; closeSheet("tag");
-  toast("Saved for later. Tap Done tagging to continue."); refreshAll(false);
+const activeFilters = () => Object.keys(LF.sel).filter(k => LF.sel[k] && !(LIST.kind === "work" && k === "status")).length;
+const fchip = (key, val, label, extra) => `<button class="chip ${LF.sel[key] === val ? "on" : ""}" data-f="${key}" data-v="${esc(val)}">${extra || ""}${esc(label)}</button>`;
+function panelHTML(){
+  const here = items(LIST.kind);
+  const tags = [...new Set(here.flatMap(i => i.tags || []))].slice(0, 16);
+  const tagBlock = tags.length ? `<h4>Tags</h4><div class="chips">${tags.map(t => fchip("tag", t, t)).join("")}</div>` : "";
+  if(isGL(LIST.kind)){
+    const brands = BRANDS.filter(b => here.some(g => g.brand_id === b.id));
+    return `<h4>Firing</h4><div class="chips">${coneOptions(LIST.kind).map(c => fchip("cone", c.v, c.v === "both" ? "Either" : c.h && c.h.startsWith("Cone ") ? c.t + " (" + c.h.replace("Cone ", "") + ")" : c.t)).join("")}</div>
+      <h4>${LIST.kind === "clay" ? "Colour" : "Colour after firing"}</h4><div class="chips">${colourOptions().map(([n, c]) => fchip("colour", n, n, `<span class="mini" style="background:${c}"></span>`)).join("")}</div>
+      <h4>Texture</h4><div class="chips">${textureOptions(LIST.kind).map(t => fchip("texture", t, t)).join("")}</div>
+      ${brands.length ? `<h4>Brand</h4><div class="chips">${brands.map(b => fchip("brand", b.id, b.name)).join("")}</div>` : ""}${tagBlock}`;
+  }
+  if(LIST.kind === "tool"){
+    const types = [...new Set(here.map(t => (t.details || {}).type).filter(Boolean))], locs = knownLocations();
+    return `${types.length ? `<h4>Kind</h4><div class="chips">${types.map(t => fchip("type", t, t)).join("")}</div>` : ""}
+      ${locs.length ? `<h4>Kept in</h4><div class="chips">${locs.map(t => fchip("loc", t, t)).join("")}</div>` : ""}${tagBlock}`;
+  }
+  if(LIST.kind === "combo"){
+    const used = [...new Set(CG.map(r => r.glaze_id))].map(byId).filter(Boolean);
+    return `${used.length ? `<h4>Made with</h4><div class="chips">${used.map(g => fchip("glaze", g.id, g.name)).join("")}</div>` : ""}${tagBlock}`;
+  }
+  const used = [...new Set(LINKS.filter(l => l.role !== "clay").map(l => l.linked_id))].map(byId).filter(Boolean);
+  const clays = [...new Set(LINKS.filter(l => l.role === "clay").map(l => l.linked_id))].map(byId).filter(Boolean);
+  return `${used.length ? `<h4>Made with</h4><div class="chips">${used.map(g => fchip("used", g.id, g.name)).join("")}</div>` : ""}
+    ${clays.length ? `<h4>Clay</h4><div class="chips">${clays.map(c => fchip("clay", c.id, c.name)).join("")}</div>` : ""}${tagBlock}`;
+}
+function cardHTML(it){
+  const d = it.details || {}, img = coverOf(it); let sub = "";
+  if(isGL(it.category)){
+    const col = d.fired_colour || it.colour, b = BRANDS.find(x => x.id === it.brand_id);
+    sub = `${col ? `<span class="mini" style="background:${colourHex(col)}"></span>` : ""}${esc(b ? b.name : "")}`;
+  } else if(it.category === "tool"){
+    sub = esc(d.type || "");
+  } else if(it.category === "combo"){
+    const n = comboGlazes(it.id).length; sub = n + (n === 1 ? " glaze" : " glazes");
+  } else {
+    sub = esc(linksOf(it.id).map(l => (byId(l.linked_id) || {}).name).filter(Boolean).join(", "));
+  }
+  if(it.category === "note") return `<button class="gcard" data-id="${it.id}"><div class="ph"><div class="excerpt">${esc((it.notes || "").slice(0, 160))}</div></div>
+    <div class="meta"><div class="nm">${esc(it.name)}</div><div class="sb">${esc((it.tags || []).join(", "))}</div></div></button>`;
+  return `<button class="gcard" data-id="${it.id}"><div class="ph">${img ? `<img src="${img}" alt="" loading="lazy">` : "No photo"}</div>
+    <div class="meta"><div class="nm">${esc(it.name)}</div><div class="sb">${sub}</div></div></button>`;
+}
+function renderList(){
+  const all = items(LIST.kind), shown = all.filter(matches), n = activeFilters();
+  const base = all.length;
+  if(LIST.kind === "work") $("ls-quick").innerHTML = [["", "All"], ["in_progress", "In progress"], ["complete", "Finished"]].map(([v, t]) => `<button class="chip ${(LF.sel.status || "") === v ? "on" : ""}" style="flex:1" data-f="status" data-v="${v}">${t}</button>`).join("");
+  const PL = { glaze: "glazes", combo: "combos", work: "pieces", clay: "clay bodies", tool: "tools", note: "notes" };
+  $("ls-count").textContent = shown.length === base ? base + " " + (base === 1 ? NOUN[LIST.kind] : PL[LIST.kind]) : shown.length + " of " + base;
+  $("ls-filter-btn").textContent = n ? `Filters (${n})` : "Filters";
+  $("ls-filter-btn").classList.toggle("on", LF.open);
+  $("ls-clear").hidden = !n;
+  $("ls-panel").hidden = !LF.open; if(LF.open) $("ls-panel").innerHTML = panelHTML();
+  const none = { glaze: "No glazes yet.", combo: "No combos yet.", work: "No pieces yet.", clay: "No clay bodies yet.", tool: "No tools yet.", note: "No notes yet." }[LIST.kind];
+  $("ls-grid").innerHTML = shown.length ? shown.map(cardHTML).join("") : `<div class="empty">${base ? "Nothing matches those filters." : none + " Tap the pink button above to add one!"}</div>`;
+}
+$("screen-list").addEventListener("click", (e) => {
+  const card = e.target.closest(".gcard"); if(card){ openDetail(card.dataset.id, { type: "list" }); return; }
+  const f = e.target.closest("[data-f]");
+  if(f){ const k = f.dataset.f, v = f.dataset.v; LF.sel[k] = (v === "" || LF.sel[k] === v) ? null : v; renderList(); return; }
+  if(e.target.closest("#ls-filter-btn")){ LF.open = !LF.open; renderList(); return; }
+  if(e.target.closest("#ls-clear")){ LF.sel = { ...(LIST.preset || {}) }; renderList(); return; }
+  if(e.target.closest("#ls-add")) startNew(LIST.kind, "list");
+});
+$("ls-q").addEventListener("input", (e) => { LF.q = e.target.value; renderList(); });
+
+/* =====================================================================
+   ONE ITEM: detail page
+   ===================================================================== */
+let DSTACK = [], DBASE = { type: "studio" };
+async function openDetail(id, base){
+  DBASE = base || DBASE; DSTACK = [id];
+  if(!byId(id)) await loadAll();
+  if(!BRANDS.length) await loadBrands();
+  renderDetail(id);
+}
+function renderDetail(id){
+  const it = byId(id);
+  if(!it){ toast("Couldn't find that one"); return; }
+  if(DSTACK[DSTACK.length - 1] !== id) DSTACK[DSTACK.length ? DSTACK.length - 1 : 0] = id;
+  $("d-body").innerHTML = detailHTML(it); show("detail"); updateCoverBtn();
+}
+$("d-back").onclick = () => {
+  if(DSTACK.length > 1){ DSTACK.pop(); renderDetail(DSTACK[DSTACK.length - 1]); return; }
+  if(DBASE.type === "list") openList(LIST.kind, LIST.preset); else if(DBASE.type === "search"){ show("search"); renderSearch(); } else goHome();
+};
+function lrow(it, sub){
+  const img = coverOf(it);
+  return `<button class="lrow" data-act="open" data-id="${it.id}"><span class="lth">${img ? `<img src="${img}" alt="">` : ""}</span>
+    <span class="ltx"><span class="ln">${esc(it.name)}</span>${sub ? `<span class="ls">${esc(sub)}</span>` : ""}</span><span class="chev">›</span></button>`;
+}
+function detailHTML(it){
+  const d = it.details || {}, b = BRANDS.find(x => x.id === it.brand_id);
+  const cp = coverPhoto(it);
+  const ps = photosOf(it).map(p => ({ id: p.id, kind: p.kind, url: photoUrl(p.path) }));
+  const first = cp ? ps.find(p => p.id === cp.id) : null;
+  const hero = it.category === "note" ? "" : first ? `<img id="d-hero" class="d-hero" src="${first.url}" data-pid="${first.id}" data-cover="${first.id}" alt="${esc(it.name)}">` : `<div class="d-hero ph">No photo yet</div>`;
+  const thumbs = ps.length > 1 ? `<div class="d-thumbs">${ps.map(p => `<button data-act="hero" data-url="${p.url}" data-pid="${p.id}" aria-label="Show photo"><img src="${p.url}" alt=""></button>`).join("")}</div>
+    <button id="d-cover-btn" class="chip dashed" data-act="makecover" data-id="${it.id}" style="min-height:56px;align-self:center"></button>` : "";
+  const dot = (n) => n ? `<span class="mini" style="background:${colourHex(n)}"></span>${esc(n)}` : "";
+  const row = (k, v) => v ? `<div class="fact"><span class="k">${k}</span><span class="v">${v}</span></div>` : "";
+  const tags = (it.tags || []).length ? `<div class="badges">${it.tags.map(t => `<span class="badge">${esc(t)}</span>`).join("")}</div>` : "";
+  const notes = it.notes ? `<div class="notes-card">${esc(it.notes)}</div>` : "";
+  const used = usedIn(it.id);
+  const usedBlock = used.length ? `<h4 class="subhead">Used in</h4><div class="lrows">${used.map(u => lrow(u, u.category === "combo" ? "Combo" : (u.details || {}).status === "complete" ? "Finished piece" : "Piece in progress")).join("")}</div>` : "";
+  let mid = "", actions = "";
+  if(isGL(it.category)){
+    mid = `${b ? `<a class="linkrow" href="${esc(brandLink(b))}" target="_blank" rel="noopener">Visit ${esc(b.name)}'s website ›</a>` : ""}
+      <div class="facts">${row("Brand", b ? esc(b.name) : "") + row("Firing", esc(coneLabel(d.cone))) + (it.category === "clay" ? row("Colour", dot(it.colour)) : row("In the jar", dot(it.colour)) + row("After firing", dot(d.fired_colour))) + row("Texture", esc(it.texture || ""))}</div>
+      ${usedBlock}${tags}${notes}`;
+  } else if(it.category === "note"){
+    mid = `${tags}<div class="notes-card" style="font-size:22px">${esc(it.notes || "")}</div>`;
+  } else if(it.category === "tool"){
+    mid = `<div class="facts">${row("Kind", esc(d.type || "")) + row("Kept in", esc(d.location || ""))}</div>${tags}${notes}`;
+  } else if(it.category === "combo"){
+    const layers = comboGlazes(it.id).map(byId).filter(Boolean);
+    mid = `<h4 class="subhead">Layers, bottom first</h4><div class="lrows">${layers.map((g, i) => lrow(g, "Layer " + (i + 1))).join("")}</div>${usedBlock}${tags}${notes}`;
+  } else {
+    const done = d.status === "complete";
+    const links = linksOf(it.id).map(l => ({ l, it: byId(l.linked_id) })).filter(x => x.it);
+    mid = `<div class="badges"><span class="badge ${done ? "st-done" : "st-wip"}">${done ? "Finished" : "In progress"}</span></div>
+      ${links.length ? `<h4 class="subhead">Made with</h4><div class="lrows">${links.map(x => lrow(x.it, applySummary(x.l))).join("")}</div>` : ""}
+      ${clayOf(it.id) && byId(clayOf(it.id)) ? `<h4 class="subhead">Clay</h4><div class="lrows">${lrow(byId(clayOf(it.id)), "")}</div>` : ""}
+      ${d.clay || d.completed_at ? `<div class="facts">${row("Clay", esc(d.clay || ""))}${done && d.completed_at ? row("Finished", esc(new Date(d.completed_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }))) : ""}</div>` : ""}
+      ${tags}${notes}`;
+    actions = done
+      ? `<button class="pill" data-act="setstatus" data-id="${it.id}" data-val="in_progress" style="align-self:center">Move back to in progress</button>`
+      : `<button class="tile burg" data-act="setstatus" data-id="${it.id}" data-val="complete" style="min-height:84px;font-size:26px">Mark as finished</button>`;
+  }
+  return `${hero}${thumbs}<h2 class="d-name">${esc(it.name)}</h2>${mid}${actions}
+    <button class="tile pinkt" data-act="edit" data-id="${it.id}" style="min-height:84px;font-size:28px;margin-top:6px">Edit</button>
+    <button class="pill" data-act="delete" data-id="${it.id}" style="color:#B00039;border-color:#B00039;align-self:center">Delete this ${NOUN[it.category]}</button>`;
+}
+$("d-body").addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]"); if(!el) return;
+  const act = el.dataset.act;
+  if(act === "hero"){ const h = $("d-hero"); if(h){ h.src = el.dataset.url; h.dataset.pid = el.dataset.pid; updateCoverBtn(); } }
+  else if(act === "makecover"){ const h = $("d-hero"); if(h && h.dataset.pid !== h.dataset.cover) setCover(el.dataset.id, h.dataset.pid); }
+  else if(act === "open"){ DSTACK.push(el.dataset.id); renderDetail(el.dataset.id); }
+  else if(act === "edit") startEdit(el.dataset.id);
+  else if(act === "delete") deleteItem(el.dataset.id);
+  else if(act === "setstatus") setStatus(el.dataset.id, el.dataset.val);
+});
+function updateCoverBtn(){
+  const h = $("d-hero"), b = $("d-cover-btn"); if(!h || !b) return;
+  const is = h.dataset.pid === h.dataset.cover;
+  b.textContent = is ? "★ This is the cover photo" : "Make this the cover photo"; b.classList.toggle("on", is);
+}
+async function setCover(id, photoId){
+  const it = byId(id); const d = { ...(it.details || {}), cover: photoId };
+  overlay("Saving…");
+  const { error } = await sb.from("studio_items").update({ details: d, updated_at: new Date().toISOString() }).eq("id", id);
+  if(error){ overlay(""); toast("Couldn't change it: " + error.message); return; }
+  await loadAll(); overlay(""); renderDetail(id); toast("Cover photo changed ✨");
+}
+async function setStatus(id, status){
+  const it = byId(id); const d = { ...(it.details || {}), status };
+  if(status === "complete") d.completed_at = d.completed_at || new Date().toISOString(); else delete d.completed_at;
+  overlay("Saving…");
+  const { error } = await sb.from("studio_items").update({ details: d, updated_at: new Date().toISOString() }).eq("id", id);
+  if(error){ overlay(""); toast("Couldn't update: " + error.message); return; }
+  await loadAll(); overlay(""); renderDetail(id);
+  toast(status === "complete" ? "Moved to Finished!" : "Moved back to in progress");
 }
 
 /* ---------- editing ---------- */
-function updateLocText(){
-  const moved = editing && (editLoc.lat !== editing.lat || editLoc.lng !== editing.lng);
-  $("locText").textContent = `${editLoc.lat.toFixed(5)}, ${editLoc.lng.toFixed(5)}` + (moved ? "  (moved)" : "");
-}
-
-function openEdit(r){
-  editing = r; editLoc = { lat: r.lat, lng: r.lng };
-  photoBlob = null; picked = {};
-  ["block_type", "colour", "building_type"].forEach(f => { if (r[f]) picked[f] = r[f]; });
-  buildChips();
-  document.querySelectorAll("#tagSheet .chip").forEach(c => {
-    if (picked[c.parentElement.dataset.field] === c.dataset.v) c.classList.add("on");
-  });
-  $("notes").value = r.notes || ""; $("photoInput").value = "";
-  $("tagTitle").textContent = review ? `Add details · ${review.i + 1} of ${review.queue.length}` : "Edit glass block";
-  $("tagCancel").textContent = review ? "Skip" : "Cancel";
-  if (review) { $("gpsStatus").classList.remove("hidden"); setStatus(`Tagged ${fmtWhen(r.created_at)}`, true); }
-  else $("gpsStatus").classList.add("hidden");
-  $("locEdit").classList.remove("hidden"); updateLocText();
-  $("tagSave").textContent = saveLabel(); $("tagSave").disabled = false;
-  const pv = $("photoPreview"); pv.classList.add("hidden"); pv.removeAttribute("src");
-  $("photoBtn").textContent = r.photo_path ? "Change photo" : "Add a photo";
-  openSheet("tag");
-  if (r.photo_path) {
-    sb.storage.from("glassblock-photos").createSignedUrl(r.photo_path, 3600).then(({ data }) => {
-      if (data && editing === r && !photoBlob) { pv.src = data.signedUrl; pv.classList.remove("hidden"); }
-    });
+function startEdit(id){
+  const it = byId(id); if(!it) return;
+  const d = it.details || {}, kind = it.category;
+  G = newItem(kind);
+  Object.assign(G, { id: it.id, editing: true, step: "editmenu", name: it.name, nameEdited: true, tags: [...(it.tags || [])], notes: it.notes || "",
+    itemSaved: true, same: {}, detailsBase: { ...d } });
+  if(kind === "tool"){ G.toolType = d.type || null; G.location = d.location || ""; }
+  if(isGL(kind)) Object.assign(G, { brandId: it.brand_id, cone: d.cone || null, colour: it.colour || null, firedColour: d.fired_colour || null,
+    textures: (it.texture || "").split(", ").filter(Boolean) });
+  if(kind === "combo") G.cglazes = comboGlazes(it.id);
+  if(kind === "work"){
+    G.status = d.status || "in_progress"; G.clayId = clayOf(it.id);
+    G.links = linksOf(it.id).map(l => ({ id: l.linked_id, role: l.role, application: l.application || null, coats: l.coats || null, touched: true }));
   }
+  const keys = PHOTO_KEYS[kind];
+  photosOf(it).forEach(p => G.photos[keys.includes(p.kind) ? p.kind : keys[0]].push({ existing: true, id: p.id, path: p.path, url: photoUrl(p.path), t: Date.parse(p.created_at) || 0, done: true }));
+  G.cover = d.cover || null;
+  brandFormOpen = false; show("glaze"); render();
+  if(isGL(kind) && !BRANDS.length) loadBrands();
 }
-
-$("movePin").onclick = () => {
-  closeSheet("tag");
-  if ($("view-map").classList.contains("hidden")) showView("map");
-  moveMarker = L.marker([editLoc.lat, editLoc.lng], {
-    draggable: true, zIndexOffset: 1000,
-    icon: L.divIcon({ className: "", html: '<div class="gb-pin move"></div>', iconSize: [26, 26], iconAnchor: [13, 13] })
-  }).addTo(map);
-  map.setView([editLoc.lat, editLoc.lng], Math.max(map.getZoom(), 18));
-  map.on("click", onMoveClick);
-  $("moveBar").classList.remove("hidden");
-};
-function onMoveClick(e){ if (moveMarker) moveMarker.setLatLng(e.latlng); }
-function endMove(apply){
-  if (apply && moveMarker) { const p = moveMarker.getLatLng(); editLoc = { lat: p.lat, lng: p.lng }; updateLocText(); }
-  if (moveMarker) { moveMarker.remove(); moveMarker = null; }
-  map.off("click", onMoveClick);
-  $("moveBar").classList.add("hidden");
-  openSheet("tag");
-}
-$("moveDone").onclick = () => endMove(true);
-$("moveCancel").onclick = () => endMove(false);
-
-$("useMyLoc").onclick = () => {
-  if (!navigator.geolocation) return toast("This browser can't share location.");
-  const b = $("useMyLoc"); b.textContent = "Locating…";
-  navigator.geolocation.getCurrentPosition(p => {
-    editLoc = { lat: p.coords.latitude, lng: p.coords.longitude }; updateLocText(); b.textContent = "Use my location";
-  }, () => { toast("Couldn't get your location."); b.textContent = "Use my location"; },
-  { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-};
-
-$("tagCancel").onclick = () => { if (review) advanceReview(); else closeSheet("tag"); };
-$("tagBackdrop").onclick = () => { if (review) endReview(); else closeSheet("tag"); };
-$("photoBtn").onclick = () => $("photoInput").click();
-$("photoInput").addEventListener("change", async e => {
-  const f = e.target.files[0]; if (!f) return;
+async function deleteItem(id){
+  const it = byId(id); if(!it) return;
+  const used = usedIn(id).length;
+  const msg = "Delete “" + it.name + "” for good?" + (used ? "\n\nIt will also be taken out of " + used + (used === 1 ? " item" : " items") + " that use it." : "");
+  if(!confirm(msg)) return;
+  overlay("Deleting…");
   try {
-    photoBlob = await shrink(f);
-    $("photoPreview").src = URL.createObjectURL(photoBlob);
-    $("photoPreview").classList.remove("hidden");
-    $("photoBtn").textContent = "Change photo";
-  } catch (err) { toast("Couldn't read that photo."); }
-});
-
-async function shrink(file){
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
-  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(), "image/jpeg", 0.82));
+    const paths = photosOf(it).map(p => p.path);
+    if(paths.length) await sb.storage.from("studio-photos").remove(paths);
+    const { error } = await sb.from("studio_items").delete().eq("id", id); if(error) throw error;
+    await loadAll(); overlay(""); renderLately();
+    if(DBASE.type === "list") openList(LIST.kind, LIST.preset); else goHome();
+  } catch(err){
+    console.error(err); overlay(""); toast("Couldn't delete: " + ((err && err.message) || "try again"));
+  }
 }
 
-$("tagSave").addEventListener("click", async () => {
-  if (!editing && !here) return;
-  $("tagSave").disabled = true; $("tagSave").textContent = "Saving…";
+/* =====================================================================
+   SEARCH EVERYTHING
+   ===================================================================== */
+const KIND_ORDER = [["work","Pieces"],["glaze","Glazes"],["combo","Glaze Combos"],["clay","Clay Bodies"],["tool","Tools"],["note","Notes"]];
+function searchText(it){
+  const d = it.details || {}, b = BRANDS.find(x => x.id === it.brand_id);
+  const rel = it.category === "work" ? linksOf(it.id).map(l => (byId(l.linked_id) || {}).name).concat([(byId(clayOf(it.id)) || {}).name])
+    : it.category === "combo" ? comboGlazes(it.id).map(id => (byId(id) || {}).name) : [];
+  return [it.name, it.colour, it.texture, (it.tags || []).join(" "), it.notes, b && b.name, d.fired_colour, d.type, d.location, d.clay,
+    d.cone === "low" ? "low fire cone 05 06" : d.cone === "mid" ? "mid fire cone 5 6" : "", d.status === "complete" ? "finished" : d.status === "in_progress" ? "in progress" : "", ...rel]
+    .filter(Boolean).join(" ").toLowerCase();
+}
+async function openSearch(){
+  $("sr-q").value = ""; show("search"); renderSearch();
+  if(!BRANDS.length) loadBrands().then(renderSearch);
+  await loadAll(); renderSearch();
+}
+function renderSearch(){
+  const words = $("sr-q").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if(!words.length){ $("sr-count").textContent = ""; $("sr-body").innerHTML = `<div class="empty">Type to search everything in the studio.</div>`; return; }
+  const hits = ALL.filter(it => { const t = searchText(it); return words.every(w => t.includes(w)); });
+  $("sr-count").textContent = hits.length + (hits.length === 1 ? " result" : " results");
+  if(!hits.length){ $("sr-body").innerHTML = `<div class="empty">Nothing found. Try a different word.</div>`; return; }
+  $("sr-body").innerHTML = KIND_ORDER.map(([k, label]) => {
+    const list = hits.filter(i => i.category === k); if(!list.length) return "";
+    return `<h4 class="subhead">${label}</h4><div class="lrows">${list.map(i => lrow(i, "")).join("")}</div>`;
+  }).join("");
+}
+$("sr-q").addEventListener("input", renderSearch);
+$("sr-body").addEventListener("click", (e) => { const b = e.target.closest("[data-act=open]"); if(b) openDetail(b.dataset.id, { type: "search" }); });
+
+/* =====================================================================
+   BACKUP: one spreadsheet (CSV) with everything
+   ===================================================================== */
+async function downloadBackup(){
+  $("menu").hidden = true; overlay("Preparing your backup…");
   try {
-    let photo_path = null;
-    if (photoBlob) {
-      photo_path = `${user.id}/${crypto.randomUUID()}.jpg`;
-      const up = await sb.storage.from("glassblock-photos").upload(photo_path, photoBlob, { contentType: "image/jpeg" });
-      if (up.error) throw up.error;
-    }
-    const fields = {
-      block_type: picked.block_type || null, colour: picked.colour || null,
-      building_type: picked.building_type || null, notes: $("notes").value.trim() || null
-    };
-    if (editing) {
-      const upd = { ...fields, lat: editLoc.lat, lng: editLoc.lng };
-      if (photo_path) upd.photo_path = photo_path;
-      const { data, error } = await sb.from("glass_blocks").update(upd).eq("id", editing.id).select();
-      if (error) throw error;
-      if (!data || !data.length) throw new Error("No rows updated");
-      if (photo_path && editing.photo_path) await sb.storage.from("glassblock-photos").remove([editing.photo_path]);
-      if (review) advanceReview();
-      else { closeSheet("tag"); toast("Changes saved"); editing = null; refreshAll(false); }
-    } else {
-      const { error } = await sb.from("glass_blocks").insert({
-        tagged_by: myName, lat: here.lat, lng: here.lng, ...fields, photo_path
-      });
-      if (error) throw error;
-      closeSheet("tag"); toast("Tagged!"); refreshCount();
-    }
-  } catch (err) {
-    console.error(err); toast("Couldn't save. Check your connection and try again.");
-  }
-  $("tagSave").textContent = saveLabel(); $("tagSave").disabled = false;
-});
-
-/* ---------- map ---------- */
-function ensureMap(){
-  if (!map) {
-    map = L.map("map", { zoomControl: true }).setView([START_VIEW.lat, START_VIEW.lng], START_VIEW.zoom);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).addTo(map);
-    markerLayer = L.layerGroup().addTo(map);
-  }
-  setTimeout(() => map.invalidateSize(), 50);
+    await Promise.all([loadAll(), loadBrands()]);
+    const cell = (v) => { const s = String(v == null ? "" : v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const head = ["Type","Name","Brand","Firing","Colour (jar / clay)","Colour after firing","Texture","Kind of tool","Kept in","Status","Made with / layers","Clay","Tags","Notes","Photo links","Added"];
+    const typeName = { work: "Piece", glaze: "Glaze", combo: "Glaze combo", clay: "Clay body", tool: "Tool", note: "Note" };
+    const rows = [];
+    KIND_ORDER.forEach(([k]) => items(k).slice().reverse().forEach(it => {
+      const d = it.details || {}, b = BRANDS.find(x => x.id === it.brand_id);
+      const madeWith = it.category === "work"
+        ? linksOf(it.id).map(l => ((byId(l.linked_id) || {}).name || "?") + (applySummary(l) ? " (" + applySummary(l) + ")" : "")).join("; ")
+        : it.category === "combo" ? comboGlazes(it.id).map(id => (byId(id) || {}).name).filter(Boolean).join(" + ") : "";
+      rows.push([typeName[k], it.name, b ? b.name : "", coneLabel(d.cone), it.colour, d.fired_colour, it.texture, d.type, d.location,
+        it.category === "work" ? (d.status === "complete" ? "Finished" : "In progress") : "", madeWith,
+        it.category === "work" ? ((byId(clayOf(it.id)) || {}).name || d.clay || "") : "",
+        (it.tags || []).join("; "), it.notes, photosOf(it).map(p => photoUrl(p.path)).join(" "), (it.created_at || "").slice(0, 10)]);
+    }));
+    const csv = "\uFEFF" + [head, ...rows].map(r => r.map(cell).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = "studio-backup-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    overlay(""); toast("Backup downloaded ✨");
+  } catch(err){ console.error(err); overlay(""); toast("Couldn't make the backup: " + ((err && err.message) || "try again")); }
 }
 
-function renderMarkers(fit){
-  markerLayer.clearLayers();
-  const pts = [];
-  rows.forEach(r => {
-    const m = L.marker([r.lat, r.lng], { icon: L.divIcon({ className: "", html: `<div class="gb-pin" style="--pc:${colourOf(r.user_id)}"></div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) });
-    m.on("click", () => { if (!moveMarker) openDetail(r); });
-    m.addTo(markerLayer); pts.push([r.lat, r.lng]);
-  });
-  if (fit && pts.length && !moveMarker) map.fitBounds(pts, { padding: [50, 50], maxZoom: 17 });
+/* ---------- start-up: keep her logged in ---------- */
+function onLoginOrLoading(){
+  return $("screen-login").classList.contains("active") || $("screen-loading").classList.contains("active");
 }
-
-$("locate").addEventListener("click", () => {
-  if (!navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition(p => {
-    const ll = [p.coords.latitude, p.coords.longitude];
-    if (meMarker) meMarker.remove();
-    meMarker = L.marker(ll, { icon: L.divIcon({ className: "", html: '<div class="me-dot"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(map);
-    map.setView(ll, Math.max(map.getZoom(), 16));
-  }, () => toast("Couldn't get your location."), { enableHighAccuracy: true, timeout: 15000 });
+sb.auth.onAuthStateChange((_event, session) => {
+  if(!session) show("login");
+  else if(onLoginOrLoading()) goHome();
 });
-
-async function openDetail(r){
-  current = r;
-  const when = new Date(r.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-  $("detailTitle").textContent = "Glass block";
-  const items = [["Tagged by", nameOf(r.user_id, r.tagged_by)], ["When", when], ["Type", r.block_type], ["Colour", r.colour], ["Building", r.building_type], ["Notes", r.notes]];
-  $("detailList").innerHTML = items.filter(i => i[1]).map(i => `<dt>${esc(i[0])}</dt><dd>${esc(i[1])}</dd>`).join("") +
-    `<dt>Place</dt><dd><a style="color:var(--aqua)" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${r.lat},${r.lng}">Open in Maps</a></dd>`;
-  const img = $("detailPhoto"); img.classList.add("hidden"); img.removeAttribute("src");
-  openSheet("detail");
-  if (r.photo_path) {
-    const { data } = await sb.storage.from("glassblock-photos").createSignedUrl(r.photo_path, 3600);
-    if (data && current === r) { img.src = data.signedUrl; img.classList.remove("hidden"); }
-  }
-}
-$("detailClose").onclick = () => closeSheet("detail");
-$("detailEdit").onclick = () => { if (!current) return; closeSheet("detail"); openEdit(current); };
-$("detailBackdrop").onclick = () => closeSheet("detail");
-$("detailDelete").addEventListener("click", async () => {
-  if (!current || !confirm("Delete this tag? This can't be undone.")) return;
-  if (current.photo_path) await sb.storage.from("glassblock-photos").remove([current.photo_path]);
-  const { error } = await sb.from("glass_blocks").delete().eq("id", current.id);
-  if (error) { toast("Couldn't delete it."); return; }
-  closeSheet("detail"); toast("Deleted"); refreshAll(false);
+sb.auth.getSession().then(({ data }) => {
+  if(!data.session) show("login");
+  else if(onLoginOrLoading()) goHome();
 });
-
-/* ---------- profile editor ---------- */
-let draft = null, avatarBlob = null;
-
-async function shrinkSquare(file, size){
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const side = Math.min(bmp.width, bmp.height);
-  const c = document.createElement("canvas"); c.width = c.height = size;
-  c.getContext("2d").drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size);
-  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(), "image/jpeg", 0.85));
-}
-
-function renderProfPreview(){
-  const url = avatarBlob ? URL.createObjectURL(avatarBlob) : avatarUrlOf(user.id);
-  $("profAv").innerHTML = avatarHTML(user.id, 84, { colour: draft.colour, name: $("profName").value || draft.name, url });
-}
-function renderSwatches(){
-  $("swatches").innerHTML = PALETTE.map(o =>
-    `<button type="button" class="sw${o.c === draft.colour ? " on" : ""}" data-c="${o.c}" style="--pc:${o.c}" aria-label="${o.n}" title="${o.n}"></button>`).join("");
-  const cur = PALETTE.find(o => o.c === draft.colour);
-  $("swName").textContent = cur ? cur.n : "";
-}
-
-$("profileBtn").addEventListener("click", () => {
-  draft = { name: myName, colour: colourOf(user.id) };
-  avatarBlob = null; $("avInput").value = "";
-  $("profName").value = draft.name;
-  renderSwatches(); renderProfPreview();
-  openSheet("prof");
-});
-$("swatches").addEventListener("click", e => {
-  const b = e.target.closest(".sw"); if (!b) return;
-  draft.colour = b.dataset.c; renderSwatches(); renderProfPreview();
-});
-$("profName").addEventListener("input", renderProfPreview);
-$("avBtn").onclick = () => $("avInput").click();
-$("avInput").addEventListener("change", async e => {
-  const f = e.target.files[0]; if (!f) return;
-  try { avatarBlob = await shrinkSquare(f, 320); renderProfPreview(); }
-  catch (err) { toast("Couldn't read that photo."); }
-});
-$("profCancel").onclick = () => closeSheet("prof");
-$("profBackdrop").onclick = () => closeSheet("prof");
-
-$("profSave").addEventListener("click", async () => {
-  const name = $("profName").value.trim();
-  if (!name) { toast("Please enter a name."); return; }
-  $("profSave").disabled = true; $("profSave").textContent = "Saving…";
-  try {
-    const old = profiles[user.id] ? profiles[user.id].avatar_path : null;
-    let avatar_path = old || null;
-    if (avatarBlob) {
-      avatar_path = `avatars/${user.id}-${Date.now()}.jpg`;
-      const up = await sb.storage.from("glassblock-photos").upload(avatar_path, avatarBlob, { contentType: "image/jpeg" });
-      if (up.error) throw up.error;
-    }
-    const { data, error } = await sb.from("glass_profiles")
-      .upsert({ user_id: user.id, name, colour: draft.colour, avatar_path, updated_at: new Date().toISOString() })
-      .select().single();
-    if (error) throw error;
-    if (avatarBlob && old) await sb.storage.from("glassblock-photos").remove([old]);
-    profiles[user.id] = data; myName = data.name;
-    await loadProfiles();
-    closeSheet("prof"); toast("Profile saved"); refreshAll(false);
-  } catch (err) {
-    console.error(err); toast("Couldn't save your profile. Try again.");
-  }
-  $("profSave").textContent = "Save profile"; $("profSave").disabled = false;
-});
-
-$("signOut").addEventListener("click", async () => { closeSheet("prof"); await sb.auth.signOut(); route(); });
-
-sb.auth.onAuthStateChange(() => {});
-route();
 </script>
-<style>#appVersion{position:fixed;left:8px;bottom:calc(4px + env(safe-area-inset-bottom));font:600 10px/1 system-ui,sans-serif;color:#888;opacity:.7;pointer-events:none;z-index:5}</style>
-<div id="appVersion">v1.0</div>
 </body>
 </html>
