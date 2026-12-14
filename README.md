@@ -18,6 +18,7 @@ A shared web app for tagging glass block sightings around the neighbourhood and 
 Search for these comment headings: `sign-in`, `navigation & data`, `profiles`, `scoreboard`, `list`, `tagging`, `simple mode`, `editing`, `map`, `profile editor`.
 
 ## Backend and services
+- Database setup is saved in [`supabase/`](supabase/)
 - Supabase project: **My Apps** (`wupafyrlpzxbvhpvpfvg`), shared with the other personal apps
 - Tables: `glass_blocks`, `glass_profiles`; storage bucket: `glassblock-photos`
 - Maps: Leaflet with OpenStreetMap
